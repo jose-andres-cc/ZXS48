@@ -3,7 +3,13 @@
 <?import javafx.scene.layout.*?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="SpectrumLauncher">
-
+	<fx:define>
+		<ToggleGroup fx:id="kempstonToggleGroup"/>
+		<ToggleGroup fx:id="cursoresToggleGroup"/>
+		<ToggleGroup fx:id="interface2ToggleGroup"/>
+		<ToggleGroup fx:id="joystickToggleGroup"/>
+		<ToggleGroup fx:id="joystickConnectToggleGroup"/>
+	</fx:define>
     <top>
         <MenuBar fx:id="mainMenuBar">
             <Menu text="ZX Spectrum">
@@ -13,13 +19,34 @@
                 <MenuItem text="NORMAL" fx:id="normal" onAction="#handleMenuOption"/>
             </Menu>
             <Menu text="Perifericos">
- 
+				<Menu text="Interface Kempston">
+					<RadioMenuItem text="Conectar/Desconectar" fx:id="interfaceKempstonOnOff" onAction="#handleMenuOption" toggleGroup="$kempstonToggleGroup" />
+				</Menu>	
+                <Menu text="Interface 2">
+					<RadioMenuItem text="Conectar/Desconectar" fx:id="interface2OnOff" onAction="#handleMenuOption" toggleGroup="$interface2ToggleGroup" />
+					<MenuItem text="Cargar cartucho..." fx:id="interface2Load" onAction="#handleMenuOption"/>
+					<MenuItem text="No hay cartucho" fx:id="interface2Cartridge" onAction="#handleMenuOption"/>
+				</Menu>	
+                <Menu text="Interface Cursor">
+					<RadioMenuItem text="Conectar/Desconectar" fx:id="interfaceCursoresOnOff" onAction="#handleMenuOption" toggleGroup="$cursoresToggleGroup" />
+				</Menu>	
+                <SeparatorMenuItem/>
 				<Menu text="Cassette">
 					<MenuItem text="Abrir cinta..." fx:id="tapeLoad" onAction="#handleMenuOption"/>  
 					<MenuItem text="Salvar cinta..." fx:id="tapeSave" onAction="#handleMenuOption"/>  
 				</Menu>
             </Menu>
- 			<Menu text="Emulacion">
+            <Menu text="Joystick">
+				<RadioMenuItem text="Ninguno" fx:id="joystickNone" onAction="#handleMenuOption" toggleGroup="$joystickToggleGroup" />
+				<RadioMenuItem text="Cursores" fx:id="joystickCursors" onAction="#handleMenuOption" toggleGroup="$joystickToggleGroup" />
+				<RadioMenuItem text="Teclado numerico" fx:id="joystickKeypad" onAction="#handleMenuOption" toggleGroup="$joystickToggleGroup" />
+				<Menu text="Conectado a">
+					<RadioMenuItem text="Kempston" fx:id="joystickConnectKempston" onAction="#handleMenuOption" toggleGroup="$joystickConnectToggleGroup" />
+					<RadioMenuItem text="Sinclair" fx:id="joystickConnectSinclair" onAction="#handleMenuOption" toggleGroup="$joystickConnectToggleGroup" />
+					<RadioMenuItem text="Cursores" fx:id="joystickConnectCursores" onAction="#handleMenuOption" toggleGroup="$joystickConnectToggleGroup" /> 
+				</Menu>
+            </Menu> 
+			<Menu text="Emulacion">
 				<MenuItem text="Salir" fx:id="exit" onAction="#handleMenuOption"/>
 			</Menu>
         </MenuBar>

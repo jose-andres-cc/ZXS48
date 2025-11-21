@@ -30,8 +30,8 @@ SOFTWARE.
 
 **About the code**  
 This is a porting from C99 to Java for code https://github.com/superzazu/z80/blob/master/z80_tests.c by Nicolas Allemand (superzazu) to launch Frank Cringle's Z80 Instruction Set Exerciser.  
-Frank Cringle's Z80 Instruction Set Exerciser is intended to run in a CP/M system. To avoid the CP/M dependency, the test launcher by superzazu intercept CP/M requests to addresses 0h and 5h for stop the tests and print characters on screen. 
-Z80TestZex implements custom code at addresses 0h and 5h to perform these tasks without traps.
+Frank Cringle's Z80 Instruction Set Exerciser is intended to run in a CP/M system. To avoid the CP/M dependency, the test launcher by superzazu intercept CP/M requests to addresses 0h and 5h to stop the tests and print characters on screen. 
+Z80TestZex implements custom code at addresses 0h and 5h to perform these tasks without software traps.
 
 **About Z80 Instruction Set Exerciser, by Frank D. Cringle**  
 Frank Cringle's Z80 Instruction Set Exerciser attempts to execute every Z80 opcode, putting them through a cycle of tests and comparing the results to actual results from running the code on a real Z80. The exerciser is supplied with Frank's Yaze (Yet Another Z80 Emulator). It is often difficult to track down, so Jonathan Graham Harston (https://mdfs.net/User/JGH) put it together here (https://mdfs.net/Software/Z80/Exerciser/), as well as some conversions (https://mdfs.net/Software/Z80/Exerciser/Spectrum). The latest release of Yaze is available at Andreas Gerlich's website (https://www.mathematik.uni-ulm.de/users/ag/yaze-ag).  
@@ -39,4 +39,4 @@ Frank Cringle's Z80 Instruction Set Exerciser attempts to execute every Z80 opco
 ZEXDOC only tests officially documented flag effects, whereas ZEXALL tests all flags changes, compared against test on real hardware. 
 
 **About ROMs for Z80 Instruction Set Exerciser, by Frank D. Cringle**  
-ZEXALL and ZEXDOC are released under the GNU General Public License. 
+PRELIM, ZEXALL and ZEXDOC are released under the GNU General Public License. 

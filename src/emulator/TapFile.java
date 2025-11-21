@@ -6,10 +6,15 @@ import java.util.List;
 interface TapeFile {
     // Métodos abstractos que debe ser implementado por las subclases
     public boolean onLoad();
+
     public void open(String fileName);
+
     public byte[] tapeLoad(int bytesToLoad);
+
     public boolean onSave();
+
     public void save(String fileName);
+
     public void tapeSave(byte[] saveData);
 
 }
@@ -17,7 +22,7 @@ interface TapeFile {
 class TapBlock {
     private byte[] data;
 
-    // Creación de bloque de leyendo de fichero (LOAD)
+    // Creación de bloque de cienta leyendo de fichero (LOAD)
     public TapBlock(DataInputStream stream) throws IOException {
         // Un bloque TAP consiste en un encabezado de dos bytes más datos.
         // Los datos son los datos sin procesar guardados por Spectrum, como los espera
@@ -25,6 +30,7 @@ class TapBlock {
         int lowByte = stream.readUnsignedByte();
         int highByte = stream.readUnsignedByte();
         int size = highByte * 256 + lowByte;
+        System.out.printf("longitud bloque: %04x\n", size);
         data = new byte[size];
         stream.readFully(data);
     }
@@ -100,8 +106,13 @@ class TapFile implements TapeFile {
     public void tapeSave(byte[] saveData) {
         // Datos de un bloque TAP según lo guarda el Spectrum con las rutinas de ROM
         int size = saveData.length;
+        System.out.printf("longitud bloque a salvar: %04x\n", size);
         int lowByte = size & 0xFF;
         int highByte = (size >> 8) & 0xFF;
+        // Escribimos en el fichero
+        for (int i = 0; i < size; i++)
+            System.out.printf(":%02x", saveData[i]);
+        System.out.println("");
         try {
             DataOutputStream stream = new DataOutputStream(tapFileOutputStream);
             stream.writeByte(lowByte);

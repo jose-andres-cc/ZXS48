@@ -2,15 +2,18 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 
-class ROM extends Z80BusComponent {
+// Clase ROM que hereda de Z80BusComponent
+// Implementa memoria de solo lectura
+// Se apoya en el almacenamiento para componentes de memoria de Z80BusComponent
+class ROM extends Z80BusComponent implements ZX48ROMCS {
 
+    // Constructor para inicializar la memoria ROM
     public ROM(int startAddress, int regionSize) {
         super(Constants.MEM_COMPONENT, startAddress, regionSize);
     }
 
     // Carga de datos en ROM, muy basico
-    public int Load(String romName) 
-    {
+    public int Load(String romName) {
         File file = new File(romName);
         if (!file.exists()) {
             return 1;
@@ -38,9 +41,22 @@ class ROM extends Z80BusComponent {
 
     };
 
-	@Override
+    // Método para escribir un valor en una dirección específica
+    // Intercepción de memWrite para que no haga nada
+    @Override
     public void memWrite(int address, byte value) {
         // Es ROM, no hacemos nada
     }
 
+    @Override
+    public int getROMCSType() {
+        // LA ROM interna no aplica ningún tipo de _ROMCS
+        return 0;
+    }
+
+    @Override
+    public boolean isInternalROM() {
+        // ROM interna
+        return true;
+    }
 }

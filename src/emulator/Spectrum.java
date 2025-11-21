@@ -1,3 +1,4 @@
+
 import javafx.application.Platform;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.PixelWriter;
@@ -15,317 +16,400 @@ import java.util.Arrays;
 
 public class Spectrum extends BorderPane {
 
-	private long millisPerFrame = 19;
-	private int clockSpeed = Constants.CLOCK_SPEED_NORMAL;
-	private boolean soundOn = true;
+    private long millisPerFrame = 19;
+    private int clockSpeed = Constants.CLOCK_SPEED_NORMAL;
+    private boolean soundOn = true;
 
-	private ConfigManager config;
-	private Thread emulatorThread;
-	private WritableImage emulatorScreen;
-	private int[] screenData;
-	private int pixelsPerScreenLine;
-	private AtomicBoolean quitEmulation;
-	private AnimationTimer renderTimer;
+    private ConfigManager config;
+    private Thread emulatorThread;
+    private WritableImage emulatorScreen;
+    private int[] screenData;
+    private int pixelsPerScreenLine;
+    private AtomicBoolean quitEmulation;
+    private AnimationTimer renderTimer;
 
-	// Components
-	private static Z80Bus z80Bus;
-	private static ROM rom;
-	private static boolean systemRom;
-	private static ULA ula; // + low RAM
-	private static Z80BusComponent highRAM;
-	private static Z80 cpu;
+    private static ZX48Bus z80Bus;
+    private static ROM rom;
+    private static ULA ula;
+    private static Z80BusComponent highRAM;
 
-	WaveOutAudioManager audMgr;
-	private TapeFile tape;
+    private static Z80 cpu;
 
-	public Spectrum() {
-		this.emulatorScreen = null;
-		this.quitEmulation = new AtomicBoolean(false);
-		this.screenData = null;
-		this.renderTimer = new AnimationTimer() {
-			private long lastUpdate = 0;
+    WaveOutAudioManager audMgr;
 
-			@Override
-			public void handle(long now) {
-				if (now - lastUpdate >= 20000000) {
-					onRenderTick();
-					lastUpdate = now;
-				}
+    private TapeFile tape;
 
-			}
-		};
-	}
+    public Spectrum() {
+        this.emulatorScreen = null;
+        this.quitEmulation = new AtomicBoolean(false);
+        this.screenData = null;
 
-	public void start() {
-		if (emulatorThread != null && emulatorThread.isAlive()) {
-			return; // Already running
-		}
+        this.renderTimer = new AnimationTimer() {
+            private long lastUpdate = 0;
 
-		quitEmulation.set(false);
+            @Override
+            public void handle(long now) {
+                if (now - lastUpdate >= 20000000) {
+                    onRenderTick();
+                    lastUpdate = now;
+                }
 
-		// Build the emulated screen and JavaFX render surface.
-		if (emulatorScreen == null) {
-			emulatorScreen = new WritableImage(320, 240);
-			pixelsPerScreenLine = 320; // This can represent the number of pixels per line
-			screenData = new int[320 * 240];
-			for (int i = 0; i < screenData.length; i++) {
-				screenData[i] = 0xFFC0C0C0;
-			}
-			updateScreen(); // Initial rendering
+            }
+        };
 
-			ImageView imageView = new ImageView(emulatorScreen);
-			imageView.setFitHeight(480);
-			imageView.setFitWidth(640);
-			imageView.setPreserveRatio(true);
-			this.setCenter(imageView);
-		}
+        if (emulatorScreen == null) {
+            emulatorScreen = new WritableImage(320, 240);
+            pixelsPerScreenLine = 320;
 
-		// Crear componentes
-		emulatorAssemble();
-		// Start the rendering timer
-		renderTimer.start();
+            screenData = new int[320 * 240];
+            for (int i = 0; i < screenData.length; i++) {
+                screenData[i] = 0xFFC0C0C0;
+            }
+            updateScreen();
 
-		// Start the emulator thread
-		emulatorThread = new Thread(this::emulatorMain);
-		emulatorThread.start();
-	}
+            ImageView imageView = new ImageView(emulatorScreen);
+            imageView.setFitHeight(480);
+            imageView.setFitWidth(640);
+            imageView.setPreserveRatio(true);
+            this.setCenter(imageView);
+        }
 
-	public void stop() {
-		if (emulatorThread != null && emulatorThread.isAlive()) {
-			quitEmulation.set(true);
-			try {
-				emulatorThread.join(); // Wait for the emulator thread to finish
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-			}
-			renderTimer.stop(); // Stop the rendering timer
-		}
-	}
+    }
 
-	void pressKey(int keyRow, int keyCol) {
-		if (ula != null)
-			ula.processKey(keyRow, keyCol, true);
-	}
+    public void _start() {
+        if (emulatorThread != null && emulatorThread.isAlive()) {
+            return;
+        }
 
-	public void releaseKey(int keyRow, int keyCol) {
-		if (ula != null)
-			ula.processKey(keyRow, keyCol, false);
-	}
+        quitEmulation.set(false);
 
-	private void emulatorMain() {
+        if (emulatorScreen == null) {
+            System.out.println("Creamos emulatorScreen");
+            emulatorScreen = new WritableImage(320, 240);
+            pixelsPerScreenLine = 320;
 
-		Z80Registers regs = cpu.getRegisters();
+            screenData = new int[320 * 240];
+            for (int i = 0; i < screenData.length; i++) {
+                screenData[i] = 0xFFC0C0C0;
+            }
+            updateScreen();
 
-		long lastFrame = System.currentTimeMillis();
-		boolean[] irq = new boolean[1];
-		boolean[] frameAudioReady = new boolean[1];
+            ImageView imageView = new ImageView(emulatorScreen);
+            imageView.setFitHeight(480);
+            imageView.setFitWidth(640);
+            imageView.setPreserveRatio(true);
+            this.setCenter(imageView);
+            System.out.println("Despues de crear emulatorScreen");
+        }
 
-		while (!quitEmulation.get()) {
+        emulatorAssemble();
 
-			if (systemRom && ((regs.getPC() & 0xffff) == 0x056B) && (tape != null) && (tape.onLoad())) {
-				try {
-					LoadTrap(regs);
-					regs.BC.setValue((short) 0xB001);
-					regs.altAF.setValue((short) 0x0145);
-					regs.setCF(true);
-				} catch (Exception e) {
-					regs.setCF(false);
-				}
-				regs.setPC((short) 0x05e2);
-			}
+        renderTimer.start();
 
-			if (systemRom && ((regs.getPC() & 0xffff) == 0x04C6) && (tape != null) && (tape.onSave())) {
-				try {
-					saveTrap(regs);
-				} catch (Exception e) {
-					regs.setCF(false);
-				}
-				regs.setPC((short) 0x053E);
-			}
+        emulatorThread = new Thread(this::emulatorMain);
+        emulatorThread.start();
+    }
 
-			cpu.setTStates(0);
-			cpu.execInst();
+    public void _stop() {
+        if (emulatorThread != null && emulatorThread.isAlive()) {
+            quitEmulation.set(true);
+            try {
+                emulatorThread.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            renderTimer.stop();
+        }
+    }
 
-			irq[0] = false;
-			frameAudioReady[0] = false;
-			ula.processAudioVideo(cpu.getTStates(), irq, frameAudioReady);
+    public void pressKey(int keyRow, int keyCol) {
+        System.err.printf("pressKey: keyRow:%02x keyCol:%02x\n", keyRow, keyCol);
 
-			ZXClock.addTStates(cpu.getTStates());
+        if (ula != null)
+            ula.processKey(keyRow, keyCol, true);
+    }
 
-			// Audio
-			if (frameAudioReady[0]) {
-				if (soundOn)
-					audMgr.queueAudio(ula.getFrameAudio());
-			}
+    public void releaseKey(int keyRow, int keyCol) {
+        System.err.printf("releaseKey: keyRow:%02x keyCol:%02x\n", keyRow, keyCol);
+        if (ula != null)
+            ula.processKey(keyRow, keyCol, false);
+    }
 
-			if (irq[0]) // Ula signals a frame interrupt
-			{
-				cpu.INT(); // Generate system interrupt
-				long now = System.currentTimeMillis();
-				if ((now - lastFrame) < millisPerFrame) {
-					long sleepTime = (millisPerFrame - (now - lastFrame));
-					try {
-						Thread.sleep(sleepTime);
-					} catch (InterruptedException e) {
-						Thread.currentThread().interrupt();
-					}
-				}
-				lastFrame = System.currentTimeMillis();
-				;
-			}
+    private void emulatorMain() {
 
-		}
+        Z80Registers regs = cpu.getRegisters();
 
-	}
+        long lastFrame = System.currentTimeMillis();
+        boolean[] irq = new boolean[1];
+        boolean[] frameAudioReady = new boolean[1];
 
-	// Ensamblaje de los componentes del emulador: internos más interfaces externos
-	private void emulatorAssemble() // throws IOException
-	{
-		z80Bus = new Z80Bus(); // Main Z80 data bus (mem + IO)
-		rom = new ROM(0, 16384); // Main system ROM 16 KB
-		systemRom = true; // //Indicador de ROM del sistema
-		ula = new ULA(); // Spectrum's ULA chip (including RAM)
-		highRAM = new Z80BusComponent(Constants.MEM_COMPONENT, 32768, 32 * 1024); // Remaining RAM (32KB)
-		cpu = new Z80(); // and finally, the CPU core
+        while (!quitEmulation.get()) {
 
-		audMgr = new WaveOutAudioManager();
+            if (((regs.getPC() & 0xffff) == 0x056B) && z80Bus.getInternalROM() && (tape != null) && (tape.onLoad())) {
+                try {
+                    loadTrap(regs);
+                    regs.BC.setValue((short) 0xB001);
+                    regs.altAF.setValue((short) 0x0145);
+                    regs.setCF(true);
+                } catch (Exception e) {
+                    regs.setCF(false);
+                }
+                regs.setPC((short) 0x05e2);
+            }
 
-		if (rom.Load("./roms/Sinclair/48.rom") != 0) // JAC debería ir en configuración
-			System.out.println("Unable to load rom '48.ROM'");
-		ula.setScreenDataAdapter(screenData, pixelsPerScreenLine);
-		z80Bus.addBusComponent(rom);
-		z80Bus.addBusComponent(ula); // ULA + LOW RAM + IO
-		z80Bus.addBusComponent(highRAM);
+            if (((regs.getPC() & 0xffff) == 0x04C6) && z80Bus.getInternalROM() && (tape != null) && (tape.onSave())) {
+                try {
+                    saveTrap(regs);
+                } catch (Exception e) {
+                    regs.setCF(false);
+                }
+                regs.setPC((short) 0x053E);
+            }
 
-		cpu.setDataBus(z80Bus);
+            cpu.setTStates(0);
+            cpu.execInst();
 
-		// Debug
-		z80Bus.outputComponentsList();
+            irq[0] = false;
+            frameAudioReady[0] = false;
+            ula.processAudioVideo(cpu.getTStates(), irq, frameAudioReady);
 
-		audMgr.open();
+            ZXClock.addTStates(cpu.getTStates());
 
-	}
+            if (frameAudioReady[0]) {
+                if (soundOn)
+                    audMgr.queueAudio(ula.getFrameAudio());
+            }
 
-	// Tick
-	protected void onRenderTick() {
-		if (ula.getScreenDataDirty()) {
-			updateScreen();
-			ula.setScreenDataDirty(false);
-		}
-	}
+            if (irq[0]) {
+                cpu.INT();
 
-	private void updateScreen() {
-		if (emulatorScreen != null) {
-			PixelWriter pixelWriter = emulatorScreen.getPixelWriter();
-			pixelWriter.setPixels(0, 0, 320, 240, PixelFormat.getIntArgbInstance(), screenData, 0, pixelsPerScreenLine);
-		}
-	}
+                long now = System.currentTimeMillis();
 
-	// Reset del Z80
-	void reset() {
-		cpu.RESET();
-	}
+                if ((now - lastFrame) < millisPerFrame) {
+                    long sleepTime = (millisPerFrame - (now - lastFrame));
+                    try {
+                        Thread.sleep(sleepTime);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                lastFrame = System.currentTimeMillis();
+                ;
 
-	void LoadTrap(Z80Registers regs) {
-		byte[] data;
-		data = tape.tapeLoad(regs.DE.getValue16());
-		int nBytes = data.length - 2;
-		if (regs.DE.getValue16() < nBytes)
-			nBytes = regs.DE.getValue16();
-		for (int dd = 0; dd < nBytes; dd++) {
-			z80Bus.memWrite(regs.IX.getValue16(), data[dd + 1]);
-			regs.IX.setValue((short) (regs.IX.getValue16() + 1));
-			regs.DE.setValue((short) (regs.DE.getValue16() - 1));
-		}
-	}
+            }
 
-	void saveTrap(Z80Registers regs) {
-		System.out.println("saveTrap");
-		byte[] data = new byte[regs.DE.getValue16() + 2]; // bytes+flag+checksum
+        }
 
-		// Cabecera
-		data[0] = regs.A.getValue();
-		byte parityByte = regs.A.getValue();
-		int nBytes = regs.DE.getValue16();
-		for (int dd = 0; dd < nBytes; dd++) {
-			data[dd + 1] = z80Bus.memRead(regs.IX.getValue16());
-			parityByte = (byte) (parityByte ^ data[dd + 1]);
-			regs.IX.setValue((short) (regs.IX.getValue16() + 1));
-			regs.DE.setValue((short) (regs.DE.getValue16() - 1));
-		}
-		data[nBytes + 1] = parityByte;
+    }
 
-		tape.tapeSave(data);
+    private void emulatorAssemble() {
+        z80Bus = new ZX48Bus();
+        rom = new ROM(0, 16384);
+        ula = new ULA();
+        highRAM = new Z80BusComponent(Constants.MEM_COMPONENT, 32768, 32 * 1024);
 
-	}
+        cpu = new Z80();
 
-	public void setTape(TapeFile t) {
-		tape = t;
-	}
+        audMgr = new WaveOutAudioManager();
 
-	public void restart() {
-		if (emulatorThread != null && emulatorThread.isAlive()) {
-			quitEmulation.set(true);
-			try {
-				emulatorThread.join();
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-			}
-			renderTimer.stop();
-		}
+        if (rom.Load("./roms/Sinclair/48.rom") != 0)
+            System.out.println("Unable to load rom '48.ROM'");
 
-		emulatorAssemble();
+        ula.setScreenDataAdapter(screenData, pixelsPerScreenLine);
 
-		if (emulatorThread != null && emulatorThread.isAlive()) {
-			return;
-		}
+        z80Bus.addBusComponent(rom);
+        z80Bus.addBusComponent(ula);
+        z80Bus.addBusComponent(highRAM);
 
-		quitEmulation.set(false);
+        cpu.setDataBus(z80Bus);
 
-		if (emulatorScreen == null) {
-			emulatorScreen = new WritableImage(320, 240);
-			pixelsPerScreenLine = 320;
+        z80Bus.outputComponentsList();
 
-			screenData = new int[320 * 240];
-			for (int i = 0; i < screenData.length; i++) {
-				screenData[i] = 0xFFC0C0C0;
-			}
-			updateScreen();
+        audMgr.open();
 
-			ImageView imageView = new ImageView(emulatorScreen);
-			imageView.setFitHeight(480);
-			imageView.setFitWidth(640);
-			imageView.setPreserveRatio(true);
-			this.setCenter(imageView);
-		}
+    }
 
-		// Start the rendering timer
-		renderTimer.start();
+    protected void onRenderTick() {
+        if (ula.getScreenDataDirty()) {
+            updateScreen();
+            ula.setScreenDataDirty(false);
+        }
+    }
 
-		// Start the emulator thread
-		emulatorThread = new Thread(this::emulatorMain);
-		emulatorThread.start();
-	}
+    private void updateScreen() {
+        if (emulatorScreen != null) {
+            PixelWriter pixelWriter = emulatorScreen.getPixelWriter();
+            pixelWriter.setPixels(0, 0, 320, 240, PixelFormat.getIntArgbInstance(), screenData, 0, pixelsPerScreenLine);
+        }
+    }
 
-	public void setConfigData(ConfigManager cm) {
-		config = cm;
-	}
+    public void reset() {
+        cpu.RESET();
+    }
 
-	public void setClockSpeed(int speed) {
-		switch (speed) {
-			case Constants.CLOCK_SPEED_NORMAL:
-				millisPerFrame = 20;
-				clockSpeed = Constants.CLOCK_SPEED_NORMAL;
-				soundOn = true;
-				break;
+    private void loadTrap(Z80Registers regs) {
+        System.out.println("LoadTrap");
+        byte[] data;
+        data = tape.tapeLoad(regs.DE.getValue16());
 
-			case Constants.CLOCK_SPEED_UNLIMITED:
-				soundOn = false;
-				millisPerFrame = 0;
-				clockSpeed = Constants.CLOCK_SPEED_UNLIMITED;
-				break;
-		}
+        int nBytes = data.length - 2;
+        System.out.printf("DE: %04x nBytes: %04x \n", regs.DE.getValue16(), nBytes);
+        if (regs.DE.getValue16() < nBytes)
+            nBytes = regs.DE.getValue16();
 
-	}
+        for (int dd = 0; dd < nBytes; dd++) {
+            z80Bus.memWrite(regs.IX.getValue16(), data[dd + 1]);
+            regs.IX.setValue((short) (regs.IX.getValue16() + 1));
+            regs.DE.setValue((short) (regs.DE.getValue16() - 1));
+        }
+    }
+
+    private void saveTrap(Z80Registers regs) {
+        System.out.println("saveTrap");
+        byte[] data = new byte[regs.DE.getValue16() + 2];
+
+        data[0] = regs.A.getValue();
+        byte parityByte = regs.A.getValue();
+        int nBytes = regs.DE.getValue16();
+        for (int dd = 0; dd < nBytes; dd++) {
+            data[dd + 1] = z80Bus.memRead(regs.IX.getValue16());
+            parityByte = (byte) (parityByte ^ data[dd + 1]);
+            regs.IX.setValue((short) (regs.IX.getValue16() + 1));
+            regs.DE.setValue((short) (regs.DE.getValue16() - 1));
+        }
+        data[nBytes + 1] = parityByte;
+
+        tape.tapeSave(data);
+
+    }
+
+    public void setTape(TapeFile t) {
+        tape = t;
+    }
+
+    public void _restart() {
+        if (emulatorThread != null && emulatorThread.isAlive()) {
+            quitEmulation.set(true);
+            try {
+                emulatorThread.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            renderTimer.stop();
+        }
+
+        emulatorAssemble();
+
+        if (emulatorThread != null && emulatorThread.isAlive()) {
+            return;
+        }
+
+        quitEmulation.set(false);
+
+        if (emulatorScreen == null) {
+            emulatorScreen = new WritableImage(320, 240);
+            pixelsPerScreenLine = 320;
+
+            screenData = new int[320 * 240];
+            for (int i = 0; i < screenData.length; i++) {
+                screenData[i] = 0xFFC0C0C0;
+            }
+            updateScreen();
+
+            ImageView imageView = new ImageView(emulatorScreen);
+            imageView.setFitHeight(480);
+            imageView.setFitWidth(640);
+            imageView.setPreserveRatio(true);
+            this.setCenter(imageView);
+        }
+
+        renderTimer.start();
+
+        emulatorThread = new Thread(this::emulatorMain);
+        emulatorThread.start();
+    }
+
+    public void setConfigData(ConfigManager cm) {
+        config = cm;
+    }
+
+    public void setClockSpeed(int speed) {
+        switch (speed) {
+            case Constants.CLOCK_SPEED_NORMAL:
+                millisPerFrame = 20;
+                clockSpeed = Constants.CLOCK_SPEED_NORMAL;
+                soundOn = true;
+                break;
+
+            case Constants.CLOCK_SPEED_UNLIMITED:
+                soundOn = false;
+                millisPerFrame = 0;
+                clockSpeed = Constants.CLOCK_SPEED_UNLIMITED;
+                break;
+        }
+
+    }
+
+    public void POWER_OFF() {
+        if (emulatorThread != null && emulatorThread.isAlive()) {
+            quitEmulation.set(true);
+            try {
+                emulatorThread.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            renderTimer.stop();
+        }
+
+        for (int i = 0; i < screenData.length; i++) {
+            screenData[i] = 0xFFC0C0C0;
+        }
+        updateScreen();
+    }
+
+    public void POWER_ON() {
+        if (emulatorThread != null && emulatorThread.isAlive()) {
+            return;
+        }
+
+        quitEmulation.set(false);
+
+        if (emulatorScreen == null) {
+            System.out.println("Algo anda mal");
+        }
+
+        renderTimer.start();
+
+        emulatorThread = new Thread(this::emulatorMain);
+        emulatorThread.start();
+    }
+
+    public void ASSEMBLE() {
+        z80Bus = new ZX48Bus();
+        rom = new ROM(0, 16384);
+        ula = new ULA();
+        highRAM = new Z80BusComponent(Constants.MEM_COMPONENT, 32768, 32 * 1024);
+        cpu = new Z80();
+
+        audMgr = new WaveOutAudioManager();
+
+        if (rom.Load("./roms/Sinclair/48.rom") != 0)
+            System.out.println("Unable to load rom '48.ROM'");
+
+        ula.setScreenDataAdapter(screenData, pixelsPerScreenLine);
+
+        z80Bus.addBusComponent(rom);
+        z80Bus.addBusComponent(ula);
+        z80Bus.addBusComponent(highRAM);
+
+        cpu.setDataBus(z80Bus);
+
+        audMgr.open();
+
+    }
+
+    public ZX48Bus getZ80Bus() {
+        return z80Bus;
+    }
 
 }

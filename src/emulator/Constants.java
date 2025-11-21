@@ -7,6 +7,9 @@ public class Constants {
 	public static final int ZXINTERFACE2 	= 2;
 	public static final int KEMPSTON	 	= 3;
 	public static final int CURSORESINTERFACE	 	= 4;
+
+	// Constantes para identificar internamente objetos conectables (objectId)
+	public static final int JOYSTICK_DEVICE	 	= 1;
 	
 
 	//Constantes para el dispositivo joystick
@@ -25,6 +28,8 @@ public class Constants {
 	public static final int MEM_COMPONENT = 1;
 	public static final int IO_COMPONENT = 2;
 	public static final int Z80_BUS = 3;
+	// - Tipos de gestion ROMCS
+	public static final int ROMCS_PERMANENT = 1; //El componente (interface) activa ROMCS de forma permanente
 
 	// Constantes para la velocidad del reloj
     public static final int CLOCK_SPEED_NORMAL = 0;

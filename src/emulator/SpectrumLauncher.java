@@ -23,11 +23,11 @@ public class SpectrumLauncher extends Application {
 
 	private static ConfigManager config;
 	private static Spectrum Spectrum;
+	private static SpectrumHandler SpectrumHandler;
 	private Stage spectrumStage;
 	private static Stage launcherStage;
 	private static Parent launcherRoot;
 
-	// Variables de soporte de configuración
 	private static boolean keyboardSpectrumPlus;
 	private static boolean joystickDeviceCursors;
 	private static boolean joystickDeviceKeypad;
@@ -35,35 +35,45 @@ public class SpectrumLauncher extends Application {
 	@Override
 	public void start(Stage stage) {
 		spectrumStage = stage;
-		stage.setOnCloseRequest(e -> Platform.exit());
-		Spectrum = new Spectrum();
-		Spectrum.setConfigData(config);
-		Spectrum.start();
 
-		//////////////////////////////////////
-		// Menu en OTRA ventana
-		//////////////////////////////////////
+		stage.setOnCloseRequest(e -> Platform.exit());
+
+		Spectrum = new Spectrum();
+
+		Spectrum.setConfigData(config);
+
+		SpectrumHandler = new SpectrumHandler(Spectrum, config);
+
+		SpectrumHandler.start();
+
 		launcherStage = new Stage();
 
 		try {
 			FXMLLoader loader = new FXMLLoader(getClass().getResource("SpectrumLauncherMenu.fxml"));
 			launcherRoot = loader.load();
+
 			launcherStage.setScene(new Scene(launcherRoot, 600, 400));
 			launcherStage.show();
 			Label zxClockLabelOnMenu = (Label) launcherRoot.lookup("#zxClockLabel");
 			zxClockLabelOnMenu.setText("Hz: 0");
 			ZXClock.setZXClockLabel(zxClockLabelOnMenu);
+
+			MenuBar mainMenuBar = (MenuBar) launcherRoot.lookup("#mainMenuBar");
+			setConfigOnMenuBar(mainMenuBar);
+
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
 
-		// Teclado
 		Scene scene = new Scene(Spectrum);
+
 		scene.setOnKeyPressed(event -> handleKeyPress(event.getCode().toString()));
 		scene.setOnKeyReleased(event -> handleKeyRelease(event.getCode().toString()));
 
 		stage.setTitle("Spectrum Example");
+
 		stage.setScene(scene);
+
 		stage.show();
 
 		launcherStage.setX(0);
@@ -71,18 +81,16 @@ public class SpectrumLauncher extends Application {
 
 	}
 
-	// Método que va a manejar las opciones de menu
 	@FXML
 	private void handleMenuOption(Event evento) {
 		MenuItem menuElem = (MenuItem) evento.getSource();
-		System.out.println("Event name:" + menuElem.getText());
 		switch (menuElem.getId()) {
 			case "tapeLoad":
 				onSelectTape();
-				break; // "Abrir cinta..."
+				break;
 			case "tapeSave":
 				onSaveTape();
-				break; // Seleccion de fichero para autosave de cinta
+				break;
 			case "reset":
 				onReset();
 				break;
@@ -98,14 +106,45 @@ public class SpectrumLauncher extends Application {
 			case "normal":
 				Spectrum.setClockSpeed(Constants.CLOCK_SPEED_NORMAL);
 				break;
+			case "interfaceKempstonOnOff":
+				onManageKempston((RadioMenuItem) menuElem);
+				break;
+			case "interfaceCursoresOnOff":
+				onManageCursores((RadioMenuItem) menuElem);
+				break;
+			case "interface2OnOff":
+				onManageZXInterface2((RadioMenuItem) menuElem);
+				break;
+			case "interface2Load":
+				onSelectZXInterface2Rom(true);
+				break;
+			case "interface2Cartridge":
+				onSelectZXInterface2Rom(false);
+				break;
+			case "joystickNone":
+				onSelectJoystick("none");
+				break;
+			case "joystickCursors":
+				onSelectJoystick("cursors");
+				break;
+			case "joystickKeypad":
+				onSelectJoystick("keypad");
+				break;
+			case "joystickConnectKempston":
+				onConnectJoystick("kempston");
+				break;
+			case "joystickConnectCursores":
+				onConnectJoystick("cursores");
+				break;
+			case "joystickConnectSinclair":
+				onConnectJoystick("sinclair");
+				break;
+
 		}
 	}
 
-	// Método que va a manejar el teclado, parte de key press
 	private void handleKeyPress(String key) {
-		// Manejar la tecla presionada
 		switch (key) {
-			// Fila 0
 			case "DIGIT1":
 				Spectrum.pressKey(0, 0);
 				break;
@@ -136,7 +175,6 @@ public class SpectrumLauncher extends Application {
 			case "DIGIT0":
 				Spectrum.pressKey(0, 9);
 				break;
-			// Fila 1
 			case "Q":
 				Spectrum.pressKey(1, 0);
 				break;
@@ -168,7 +206,6 @@ public class SpectrumLauncher extends Application {
 				Spectrum.pressKey(1, 9);
 				break;
 
-			// Fila 2
 			case "A":
 				Spectrum.pressKey(2, 0);
 				break;
@@ -199,10 +236,9 @@ public class SpectrumLauncher extends Application {
 			case "ENTER":
 				Spectrum.pressKey(2, 9);
 				break;
-			// Fila 3
 			case "SHIFT":
 				Spectrum.pressKey(3, 0);
-				break; // Caps Shift
+				break;
 			case "Z":
 				Spectrum.pressKey(3, 1);
 				break;
@@ -226,55 +262,107 @@ public class SpectrumLauncher extends Application {
 				break;
 			case "CONTROL":
 				Spectrum.pressKey(3, 8);
-				break; // Symbol Shift
+				break;
 			case "SPACE":
 				Spectrum.pressKey(3, 9);
 				break;
 
-			// Atajos de teclado:
-			// DELETE
 			case "BACK_SPACE":
-				Spectrum.pressKey(3, 0); // Shift -> Caps Shift
+				Spectrum.pressKey(3, 0);
 				Spectrum.pressKey(0, 9);
-				break; // '0'
-			// BREAK
+				break;
 			case "ESCAPE":
-				Spectrum.pressKey(3, 0); // Shift -> Caps Shift
+				Spectrum.pressKey(3, 0);
 				Spectrum.pressKey(3, 9);
-				break; // Space
+				break;
 
-			// Simbolos teclado en español
-			// Solo puedo asignar atajos a las teclas que no necesitan de Shift porque es
-			// una tecla que ya utilizo
-			// Coma: COMMA
 			case "COMMA":
-				Spectrum.pressKey(3, 8); // Control -> Symbol Shift
+				Spectrum.pressKey(3, 8);
 				Spectrum.pressKey(3, 6);
-				break; // N
+				break;
 
-			// Punto: PERIOD
 			case "PERIOD":
-				Spectrum.pressKey(3, 8); // Control -> Symbol Shift
+				Spectrum.pressKey(3, 8);
 				Spectrum.pressKey(3, 7);
-				break; // M
+				break;
 
-			// Guion: MINUS (no esta en Spectrum +)
 			case "MINUS":
-				Spectrum.pressKey(3, 8); // Control -> Symbol Shift
+				Spectrum.pressKey(3, 8);
 				Spectrum.pressKey(2, 6);
-				break; // J
+				break;
 
+			case "LEFT":
+				if (keyboardSpectrumPlus) {
+					Spectrum.pressKey(3, 0);
+					Spectrum.pressKey(0, 4);
+				} else if (joystickDeviceCursors) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_LEFT, true);
+				}
+				break;
+			case "DOWN":
+				if (keyboardSpectrumPlus) {
+					Spectrum.pressKey(3, 0);
+					Spectrum.pressKey(0, 5);
+				} else if (joystickDeviceCursors) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_DOWN, true);
+				}
+				break;
+			case "UP":
+				if (keyboardSpectrumPlus) {
+					Spectrum.pressKey(3, 0);
+					Spectrum.pressKey(0, 6);
+				} else if (joystickDeviceCursors) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_UP, true);
+				}
+				break;
+			case "RIGHT":
+				if (keyboardSpectrumPlus) {
+					Spectrum.pressKey(3, 0);
+					Spectrum.pressKey(0, 7);
+				} else if (joystickDeviceCursors) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_RIGHT, true);
+				}
+				break;
+
+			case "ALT":
+				if (joystickDeviceCursors) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_FIRE, true);
+				}
+				break;
+
+			case "NUMPAD6":
+				if (joystickDeviceKeypad) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_RIGHT, true);
+				}
+				break;
+			case "NUMPAD4":
+				if (joystickDeviceKeypad) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_LEFT, true);
+				}
+				break;
+			case "NUMPAD2":
+				if (joystickDeviceKeypad) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_DOWN, true);
+				}
+				break;
+			case "NUMPAD8":
+				if (joystickDeviceKeypad) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_UP, true);
+				}
+				break;
+			case "NUMPAD0":
+				if (joystickDeviceKeypad) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_FIRE, true);
+				}
+				break;
 
 		}
 
 	}
 
-	// Método que va a manejar el teclado, parte de key release
 	private void handleKeyRelease(String key) {
 
-		// Manejar la tecla soltada
 		switch (key) {
-			// Fila 0
 			case "DIGIT1":
 				Spectrum.releaseKey(0, 0);
 				break;
@@ -305,7 +393,6 @@ public class SpectrumLauncher extends Application {
 			case "DIGIT0":
 				Spectrum.releaseKey(0, 9);
 				break;
-			// Fila 1
 			case "Q":
 				Spectrum.releaseKey(1, 0);
 				break;
@@ -336,7 +423,6 @@ public class SpectrumLauncher extends Application {
 			case "P":
 				Spectrum.releaseKey(1, 9);
 				break;
-			// Fila 2
 			case "A":
 				Spectrum.releaseKey(2, 0);
 				break;
@@ -367,7 +453,6 @@ public class SpectrumLauncher extends Application {
 			case "ENTER":
 				Spectrum.releaseKey(2, 9);
 				break;
-			// Fila 3
 			case "SHIFT":
 				Spectrum.releaseKey(3, 0);
 				break;
@@ -399,52 +484,107 @@ public class SpectrumLauncher extends Application {
 				Spectrum.releaseKey(3, 9);
 				break;
 
-			// Atajos de teclado:
 			case "BACK_SPACE":
-				Spectrum.releaseKey(3, 0); // Shift -> Caps Shift
+				Spectrum.releaseKey(3, 0);
 				Spectrum.releaseKey(0, 9);
-				break; // '0'
-			// BREAK
+				break;
 			case "ESCAPE":
-				Spectrum.releaseKey(3, 0); // Shift
+				Spectrum.releaseKey(3, 0);
 				Spectrum.releaseKey(3, 9);
-				break; // Space
+				break;
 
-			// Coma: COMMA
 			case "COMMA":
-				Spectrum.releaseKey(3, 8); // Symbol Shift
+				Spectrum.releaseKey(3, 8);
 				Spectrum.releaseKey(3, 6);
-				break; // N
-			// Punto: PERIOD
+				break;
 			case "PERIOD":
-				Spectrum.releaseKey(3, 8); // Control -> Symbol Shift
+				Spectrum.releaseKey(3, 8);
 				Spectrum.releaseKey(3, 7);
-				break; // M
-			// Guion: MINUS (no esta en Spectrum +)
+				break;
 			case "MINUS":
-				Spectrum.releaseKey(3, 8); // Control -> Symbol Shift
+				Spectrum.releaseKey(3, 8);
 				Spectrum.releaseKey(2, 6);
-				break; // J
+				break;
 
+			case "LEFT":
+				if (keyboardSpectrumPlus) {
+					Spectrum.releaseKey(3, 0);
+					Spectrum.releaseKey(0, 4);
+				} else if (joystickDeviceCursors) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_LEFT, false);
+				}
+				break;
+			case "DOWN":
+				if (keyboardSpectrumPlus) {
+					Spectrum.releaseKey(3, 0);
+					Spectrum.releaseKey(0, 5);
+				} else if (joystickDeviceCursors) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_DOWN, false);
+				}
+				break;
+			case "UP":
+				if (keyboardSpectrumPlus) {
+					Spectrum.releaseKey(3, 0);
+					Spectrum.releaseKey(0, 6);
+				} else if (joystickDeviceCursors) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_UP, false);
+				}
+				break;
+			case "RIGHT":
+				if (keyboardSpectrumPlus) {
+					Spectrum.releaseKey(3, 0);
+					Spectrum.releaseKey(0, 7);
+				} else if (joystickDeviceCursors) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_RIGHT, false);
+				}
+				break;
+
+			case "ALT":
+				if (joystickDeviceCursors) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_FIRE, false);
+				}
+				break;
+
+			case "NUMPAD6":
+				if (joystickDeviceKeypad) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_RIGHT, false);
+				}
+				break;
+			case "NUMPAD4":
+				if (joystickDeviceKeypad) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_LEFT, false);
+				}
+				break;
+			case "NUMPAD2":
+				if (joystickDeviceKeypad) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_DOWN, false);
+				}
+				break;
+			case "NUMPAD8":
+				if (joystickDeviceKeypad) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_UP, false);
+				}
+				break;
+			case "NUMPAD0":
+				if (joystickDeviceKeypad) {
+					SpectrumHandler.setJoystickStatus(Constants.JOYSTICK_FIRE, false);
+				}
+				break;
 
 		}
 	}
 
-	// Reset del ZX Spectrum
 	private void onReset() {
 		Spectrum.reset();
 	}
 
-	// Restart del ZX Spectrum, equivalente a apagar y encender
 	private void onRestart() {
-		Spectrum.restart();
+		SpectrumHandler.restart();
 	}
 
-
-	// Selección de la cinta de la que leer bloques
-	private void onSelectTape() 
-	{
+	private void onSelectTape() {
 		String directorio;
+
 		FileChooser fileChooser = new FileChooser();
 		fileChooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Tap Files", "*.tap"),
 				new FileChooser.ExtensionFilter("Tzx Files", "*.tzx"));
@@ -469,7 +609,6 @@ public class SpectrumLauncher extends Application {
 				Spectrum.setTape(tape);
 			}
 
-			// Si ha cambiado el directorio actualizamos el fichero de configuracion
 			if (!directorio.equals(selectedFile.getParent())) {
 				config.set("SpectrumLauncher", "cassette_directory", selectedFile.getParent());
 			}
@@ -478,9 +617,7 @@ public class SpectrumLauncher extends Application {
 		}
 	}
 
-	// Selección de la cinta en la que escribir bloques
 	private void onSaveTape() {
-		// Seleccion de fichero
 		FileChooser fileChooser = new FileChooser();
 		fileChooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Tap Files", "*.tap"),
 				new FileChooser.ExtensionFilter("Tzx Files", "*.tzx"));
@@ -507,33 +644,241 @@ public class SpectrumLauncher extends Application {
 		}
 	}
 
+	private void onSelectJoystick(String joystickDevice) {
 
-	protected static void setConfigValues() {
+		config.set("SpectrumLauncher", "joystick_device", joystickDevice);
+		keyboardSpectrumPlus = false;
+		joystickDeviceCursors = false;
+		joystickDeviceKeypad = false;
+		if (joystickDevice.equals("none") || joystickDevice.equals("keypad"))
+			keyboardSpectrumPlus = true;
+		if (joystickDevice.equals("cursors"))
+			joystickDeviceCursors = true;
+		if (joystickDevice.equals("keypad"))
+			joystickDeviceKeypad = true;
+
 	}
 
+	private void onConnectJoystick(String joystickConnect) {
+		switch (joystickConnect) {
+			case "kempston":
+				SpectrumHandler.plugInObject(Constants.KEMPSTON, Constants.JOYSTICK_DEVICE);
+				break;
+			case "sinclair":
+				SpectrumHandler.plugInObject(Constants.ZXINTERFACE2, Constants.JOYSTICK_DEVICE);
+				break;
+			case "cursores":
+				SpectrumHandler.plugInObject(Constants.CURSORESINTERFACE, Constants.JOYSTICK_DEVICE);
+				break;
+		}
+		config.set("ZXSpectrum", "joystick_connect", joystickConnect);
+	}
+
+	private void onManageKempston(RadioMenuItem item) {
+		if (dialogoContinuar()) {
+			if (config.getBoolean("ZXSpectrum", "kempston", false)) {
+				item.setSelected(false);
+				config.set("ZXSpectrum", "kempston", false);
+			} else {
+				item.setSelected(true);
+				config.set("ZXSpectrum", "kempston", true);
+			}
+			SpectrumHandler.restart();
+		} else {
+			item.setSelected(config.getBoolean("ZXSpectrum", "kempston", false));
+		}
+
+	}
+
+	private void onManageCursores(RadioMenuItem item) {
+		if (dialogoContinuar()) {
+			if (config.getBoolean("ZXSpectrum", "cursores", false)) {
+				item.setSelected(false);
+				config.set("ZXSpectrum", "cursores", false);
+			} else {
+				item.setSelected(true);
+				config.set("ZXSpectrum", "cursores", true);
+			}
+			SpectrumHandler.restart();
+		} else {
+			item.setSelected(config.getBoolean("ZXSpectrum", "cursores", false));
+		}
+
+	}
+
+	private void onManageZXInterface2(RadioMenuItem item) {
+		if (dialogoContinuar()) {
+			if (config.getBoolean("ZXSpectrum", "zxinterface2", false)) {
+				item.setSelected(false);
+				config.set("ZXSpectrum", "zxinterface2", false);
+			} else {
+				item.setSelected(true);
+				config.set("ZXSpectrum", "zxinterface2", true);
+			}
+			SpectrumHandler.restart();
+		} else {
+			item.setSelected(config.getBoolean("ZXSpectrum", "zxinterface2", false));
+		}
+
+	}
+
+	@FXML
+	private void onSelectZXInterface2Rom(boolean op) {
+
+		if (!config.getBoolean("ZXSpectrum", "zxinterface2", false))
+			return;
+
+		if (op) {
+			if (!dialogoContinuar())
+				return;
+			FileChooser fileChooser = new FileChooser();
+			fileChooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("ROM Files", "*.rom"));
+			File selectedFile = fileChooser.showOpenDialog(launcherStage);
+			if (selectedFile == null)
+				return;
+
+			String fileName = selectedFile.getAbsolutePath();
+			try {
+				RomFile rom;
+				if (fileName.endsWith(".rom")) {
+					rom = new RomFile();
+					System.out.println(rom.load(fileName));
+
+					ZXInterface2Cartridge cartucho = new ZXInterface2CartridgeStandard(rom);
+					SpectrumHandler.plugInObject(Constants.ZXINTERFACE2, (ZXPlugInObject) cartucho);
+					SpectrumHandler.restart();
+					MenuBar mainMenuBar = (MenuBar) launcherStage.getScene().getRoot().lookup("#mainMenuBar");
+					if (mainMenuBar == null)
+						System.out.println("mainMenuBar es nulo");
+					MenuItem menuItem = findMenuItemById(mainMenuBar, "interface2Cartridge");
+					if (menuItem == null)
+						System.out.println("menuItem es nulo");
+					menuItem.setText("Cartucho " + selectedFile.getName());
+
+				}
+
+			} catch (Exception e) {
+				System.out.println(e.toString());
+				System.out.println("Unable to load rom file");
+				e.printStackTrace();
+			}
+		} else {
+			MenuBar mainMenuBar = (MenuBar) launcherStage.getScene().getRoot().lookup("#mainMenuBar");
+			if (mainMenuBar == null)
+				System.out.println("mainMenuBar es nulo");
+			MenuItem menuItem = findMenuItemById(mainMenuBar, "interface2Cartridge");
+			if (menuItem == null)
+				System.out.println("menuItem es nulo");
+			if (menuItem.getText().equals("No hay cartucho"))
+				return;
+			if (!dialogoContinuar())
+				return;
+
+			ZXInterface2Cartridge cartucho = null;
+			SpectrumHandler.plugInObject(Constants.ZXINTERFACE2, (ZXPlugInObject) cartucho);
+			SpectrumHandler.restart();
+			menuItem.setText("No hay cartucho");
+
+		}
+	}
+
+	private boolean dialogoContinuar() {
+		Alert alert = new Alert(AlertType.WARNING,
+				"La operacion solicitada requiere reiniciar la emulación. ¿Desea continuar? ",
+				ButtonType.YES,
+				ButtonType.NO);
+		alert.setTitle("Aviso de reinicio");
+		Optional<ButtonType> result = alert.showAndWait();
+
+		if (result.get() == ButtonType.YES)
+			return true;
+		return false;
+	}
+
+	protected static void setConfigValues() {
+
+		String joystickDevice = config.get("SpectrumLauncher", "joystick_device", "none");
+		keyboardSpectrumPlus = false;
+		joystickDeviceCursors = false;
+		joystickDeviceKeypad = false;
+		if (joystickDevice.equals("none") || joystickDevice.equals("keypad"))
+			keyboardSpectrumPlus = true;
+		if (joystickDevice.equals("cursors"))
+			joystickDeviceCursors = true;
+		if (joystickDevice.equals("keypad"))
+			joystickDeviceKeypad = true;
+
+	}
+
+	private void setConfigOnMenuBar(MenuBar menu) {
+		RadioMenuItem targetItem;
+
+		targetItem = (RadioMenuItem) findMenuItemById(menu, "interface2OnOff");
+		if (config.getBoolean("ZXSpectrum", "zxinterface2", false))
+			targetItem.setSelected(true);
+		else
+			targetItem.setSelected(false);
+
+		targetItem = (RadioMenuItem) findMenuItemById(menu, "interfaceKempstonOnOff");
+		targetItem.setSelected(config.getBoolean("ZXSpectrum", "kempston", false));
+
+		targetItem = (RadioMenuItem) findMenuItemById(menu, "interfaceCursoresOnOff");
+		targetItem.setSelected(config.getBoolean("ZXSpectrum", "cursores", false));
+
+		String joystickDevice = config.get("SpectrumLauncher", "joystick_device", "none");
+		switch (joystickDevice) {
+			case "none":
+				targetItem = (RadioMenuItem) findMenuItemById(menu, "joystickNone");
+				break;
+			case "cursors":
+				targetItem = (RadioMenuItem) findMenuItemById(menu, "joystickCursors");
+				break;
+			case "keypad":
+				targetItem = (RadioMenuItem) findMenuItemById(menu, "joystickKeypad");
+				break;
+		}
+		targetItem.setSelected(true);
+
+		String joystickConnect = config.get("ZXSpectrum", "joystick_connect", "kempston");
+		switch (joystickConnect) {
+			case "kempston":
+				targetItem = (RadioMenuItem) findMenuItemById(menu, "joystickConnectKempston");
+				break;
+			case "sinclair":
+				targetItem = (RadioMenuItem) findMenuItemById(menu, "joystickConnectSinclair");
+				break;
+			case "cursores":
+				targetItem = (RadioMenuItem) findMenuItemById(menu, "joystickConnectCursores");
+				break;
+		}
+		targetItem.setSelected(true);
+
+	}
 
 	private MenuItem findMenuItemById(MenuBar menuBar, String id) {
 		List<Menu> menusToCheck = new ArrayList<>(menuBar.getMenus());
+
 		while (!menusToCheck.isEmpty()) {
-			Menu currentMenu = menusToCheck.remove(0); // pop
+			Menu currentMenu = menusToCheck.remove(0);
+
 			for (MenuItem item : currentMenu.getItems()) {
 				if (item instanceof MenuItem && id.equals(item.getId())) {
 					return item;
 				} else if (item instanceof Menu) {
-					menusToCheck.add(0, (Menu) item); // push
+					menusToCheck.add(0, (Menu) item);
 				}
 			}
 		}
+
 		return null;
 	}
 
-	// El Spectrum necesita un main
 	public static void main(String[] args) {
 
 		config = new ConfigManager("emulator.properties");
-		setConfigValues(); // De momento esta llamada no hace nada
+		setConfigValues();
 		launch(args);
-		config.saveToFile(); 
+		config.saveToFile();
 		System.exit(0);
 
 	}

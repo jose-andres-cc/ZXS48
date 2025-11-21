@@ -9,7 +9,7 @@ class TzxBlock {
 		// Un bloque TZX consiste en un encabezado de un byte indicando el ID Type. Cada
 		// ID Type tiene su propia estructura.
 		int blockID;
-		// int lowByte, highByte;
+		//int lowByte, highByte;
 		int blockLength;
 		int textLength;
 		String text;
@@ -110,8 +110,10 @@ class TzxFile implements TapeFile {
 	// Verificar encabezado del archivo TZX
 	private static boolean isValidTzxFile(DataInputStream stream) throws IOException {
 		// TZX Header es "ZXTape!" seguido de 0x1A
+		// Charset charset = new Charset("US-ASCII");
 		byte[] headerBytes = new byte[8];
 		stream.read(headerBytes, 0, 8);
+		// String header = new String(headerBytes, 0, 7, charset);
 		String header = new String(headerBytes, 0, 7);
 		return header.equals("ZXTape!") && headerBytes[7] == 0x1A;
 	}

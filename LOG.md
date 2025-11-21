@@ -10,7 +10,7 @@
  >Compilar Aux.cmd  
  >AuxLauncher.cmd Z80TestZex
  
- ## 01/10/2025 - Emulación de Spectrum 48k
+## 01/10/2025 - Emulación de Spectrum 48k
  - Primera versión funcional del emulador
    - ULA con video y sonido (con limitaciones en video y bastante trabajo de mejora pendiente).
    - Velocidad de CPU aproximada (con bastante margen de error).
@@ -19,3 +19,15 @@
    - Salvado de cintas en formato TAP con el SAVE estándar.
    - Opciones de RESET, RESTART, Acelerar la CPU (ejecuta lo más rápido que pueda, sin sonido).
 
+## 21/11/2025 - Periféricos para el Spectrum 48k
+ - Cambios en las clases java
+   - Se añade una clase adicional SpectrumHandler con la función de manejar tanto el Spectrum como sus periféricos
+   - Se añade interface Joystick para gestionar los diferentes interfaces de joystick que se añadan al emulador
+   - Se crea nueva clase ZX48Bus e interface ZX48TOMCS para soportar la funcionalidad _ROMCS del Spectrum 48k.
+ - Nuevas funcionalidades del emulador
+   - Se añade emulación de interface Kempston para joystick.
+   - Los botones del joystick se emulan con los cursores o el teclado numérico.
+   - Se añade emulación de interface Cursor (Protek o AGF)
+   - Se añade emulación de interface Sinclair ZX Interface2 con soporte para Joystick y cartuchos ROM de 16 KB.
+ - Documentación
+   - Se añaden los resultados de la ejecución del test de Frank Cringle con [Z80TestZex.md](src/aux_code/Z80TestZex.md).
