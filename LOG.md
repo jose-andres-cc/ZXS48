@@ -10,3 +10,12 @@
  >Compilar Aux.cmd  
  >AuxLauncher.cmd Z80TestZex
  
+ ## 01/10/2025 - Emulación de Spectrum 48k
+ - Primera versión funcional del emulador
+   - ULA con video y sonido (con limitaciones en video y bastante trabajo de mejora pendiente).
+   - Velocidad de CPU aproximada (con bastante margen de error).
+   - Teclado.
+   - Carga de cintas en formato TAP y soporte parcial para TZX.
+   - Salvado de cintas en formato TAP con el SAVE estándar.
+   - Opciones de RESET, RESTART, Acelerar la CPU (ejecuta lo más rápido que pueda, sin sonido).
+

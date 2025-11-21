@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="SpectrumLauncher">
+
+    <top>
+        <MenuBar fx:id="mainMenuBar">
+            <Menu text="ZX Spectrum">
+                <MenuItem text="RESET" fx:id="reset" onAction="#handleMenuOption"/>
+                <MenuItem text="RESTART" fx:id="restart" onAction="#handleMenuOption"/>
+                <MenuItem text="ACELERAR" fx:id="acelerar" onAction="#handleMenuOption"/>
+                <MenuItem text="NORMAL" fx:id="normal" onAction="#handleMenuOption"/>
+            </Menu>
+            <Menu text="Perifericos">
+ 
+				<Menu text="Cassette">
+					<MenuItem text="Abrir cinta..." fx:id="tapeLoad" onAction="#handleMenuOption"/>  
+					<MenuItem text="Salvar cinta..." fx:id="tapeSave" onAction="#handleMenuOption"/>  
+				</Menu>
+            </Menu>
+ 			<Menu text="Emulacion">
+				<MenuItem text="Salir" fx:id="exit" onAction="#handleMenuOption"/>
+			</Menu>
+        </MenuBar>
+    </top>
+
+	<bottom>
+        <VBox spacing="10" alignment="CENTER_LEFT">
+            <Label fx:id="zxClockLabel" text="Hz:" />
+        </VBox>
+	</bottom>
+
+	
+	
+</BorderPane>
+
