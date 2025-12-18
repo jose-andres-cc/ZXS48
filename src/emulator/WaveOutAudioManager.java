@@ -6,25 +6,25 @@ public class WaveOutAudioManager {
     private static final int SAMPLE_RATE = 48000; // Frecuencia de muestreo
     private static final int BLOCK_SIZE = SAMPLE_RATE / 50; // 20ms de audio
     private SourceDataLine line;
-	
-	private AudioBlock audioBlock;
+    private AudioBlock audioBlock;
 
     public WaveOutAudioManager() {
-		audioBlock = new AudioBlock(BLOCK_SIZE);
+        audioBlock = new AudioBlock(BLOCK_SIZE);
     }
 
     public int open() {
         try {
-			
-			//Constructs an AudioFormat with a linear PCM encoding and the given parameters.
-            AudioFormat format = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
-            DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);
 
+            // AudioFormat con PCM lineal
+            AudioFormat format = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
+            // El objeto info nos da acceso a los datos del AudioFormat creado
+            DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);
+            // Si no se soporta audio generamos un error
             if (!AudioSystem.isLineSupported(info)) {
                 System.err.println("Audio line not supported");
                 return -1; // ERROR_INVALID_STATE
             }
-
+            // Obtenemos el SourceDataLine donde podemos enviar los datos de audio
             line = (SourceDataLine) AudioSystem.getLine(info);
             line.open(format);
             line.start();
@@ -42,10 +42,11 @@ public class WaveOutAudioManager {
             line = null;
         }
     }
+
     public boolean queueAudio(short[] audioData) {
-       // Escribir datos al sistema de audio
-	   // Nos dejamos de tonterías y escritura directa
-	   audioBlock.fill(audioData);
+        // Escribir datos al sistema de audio
+        // Escritura directa y nos vamos
+        audioBlock.fill(audioData);
         try {
             line.write(audioBlock.getAudioData(), 0, audioBlock.getAudioData().length);
             return true;
@@ -53,9 +54,11 @@ public class WaveOutAudioManager {
             e.printStackTrace();
             return false;
         }
-		
+
     }
 
+    // Clase privada utilizada para manejar los arrays de audio de la forma que lo
+    // necesita el SourceDataLine
     private static class AudioBlock {
         private final byte[] audioData;
 

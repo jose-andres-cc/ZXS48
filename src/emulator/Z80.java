@@ -4,8 +4,10 @@
 // Copyright (c) 2025, Jose Andres Calvo Conde
 //
 // Fuentes documentales
+// - Z80 CPU: Official Support Page: http://z80.info/
 // - Z80 CPU Product Specifications: https://www.zilog.com/docs/z80/ps0178.pdf
 // - Z80 Undocumented Features: http://www.z80.info/z80undoc3.txt
+// - The Undocumented Z80 Documented: http://www.z80.info/zip/z80-documented.pdf
 // - (continuara)
 
 public class Z80 {

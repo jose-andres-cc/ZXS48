@@ -40,3 +40,14 @@ ZEXDOC only tests officially documented flag effects, whereas ZEXALL tests all f
 
 **About ROMs for Z80 Instruction Set Exerciser, by Frank D. Cringle**  
 PRELIM, ZEXALL and ZEXDOC are released under the GNU General Public License. 
+
+**About running the code**  
+Meet the requirements: Java and compatible JavaFX installed.  
+To avoid errors compiling configure the environment variable PATH_TO_FX with the lib path for JavaFX modules. Example:  
+>set PATH_TO_FX="C:\path\to\javafx\lib"  
+
+Execute the following:  
+
+>Compilar.cmd  
+>CompilarAux.cmd  
+>AuxLauncher.cmd Z80TestZex  

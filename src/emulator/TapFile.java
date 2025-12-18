@@ -2,9 +2,11 @@ import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
 
-//TapeFile interface
+///////////////////////
+// TapeFile interface
+// El objetivo es gestionar la carga, lectura y salvado en cinta
 interface TapeFile {
-    // Métodos abstractos que debe ser implementado por las subclases
+    // Métodos abstractos que deben ser implementado por las subclases
     public boolean onLoad();
 
     public void open(String fileName);
@@ -19,6 +21,8 @@ interface TapeFile {
 
 }
 
+///////////////////////////////////////
+// Gestión de un bloque para los ficheros de tipo TAP
 class TapBlock {
     private byte[] data;
 
@@ -41,6 +45,8 @@ class TapBlock {
 
 }
 
+///////////////////////////////////////
+// Gestión de un fichero de tipo TAP
 class TapFile implements TapeFile {
     // Para lectura de cintas formato TAP
     private TapBlock[] currentTape;
@@ -110,9 +116,6 @@ class TapFile implements TapeFile {
         int lowByte = size & 0xFF;
         int highByte = (size >> 8) & 0xFF;
         // Escribimos en el fichero
-        for (int i = 0; i < size; i++)
-            System.out.printf(":%02x", saveData[i]);
-        System.out.println("");
         try {
             DataOutputStream stream = new DataOutputStream(tapFileOutputStream);
             stream.writeByte(lowByte);

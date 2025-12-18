@@ -9,6 +9,8 @@
 		<ToggleGroup fx:id="interface2ToggleGroup"/>
 		<ToggleGroup fx:id="joystickToggleGroup"/>
 		<ToggleGroup fx:id="joystickConnectToggleGroup"/>
+		<ToggleGroup fx:id="zxPrinterToggleGroup"/>
+		<ToggleGroup fx:id="zxPrinterOutputToggleGroup"/>
 	</fx:define>
     <top>
         <MenuBar fx:id="mainMenuBar">
@@ -31,6 +33,16 @@
 					<RadioMenuItem text="Conectar/Desconectar" fx:id="interfaceCursoresOnOff" onAction="#handleMenuOption" toggleGroup="$cursoresToggleGroup" />
 				</Menu>	
                 <SeparatorMenuItem/>
+				<Menu text="ZX Printer">
+					<RadioMenuItem text="Conectar/Desconectar" fx:id="zxPrinterOnOff" onAction="#handleMenuOption" toggleGroup="$zxPrinterToggleGroup" />
+					<MenuItem text="Directorio salida..." fx:id="zxPrinterOutput" onAction="#handleMenuOption"/>  
+                	<Menu text="Salvar impresión">
+						<RadioMenuItem text="Automática" fx:id="zxPrinterAuto" onAction="#handleMenuOption" toggleGroup="$zxPrinterOutputToggleGroup" />
+						<RadioMenuItem text="Manual" fx:id="zxPrinterManual" onAction="#handleMenuOption" toggleGroup="$zxPrinterOutputToggleGroup" />
+						<MenuItem text="Visualizar y salvar..." fx:id="zxPrinterManualSave" onAction="#handleMenuOption"/>  
+					</Menu>
+				</Menu>
+                <SeparatorMenuItem/>
 				<Menu text="Cassette">
 					<MenuItem text="Abrir cinta..." fx:id="tapeLoad" onAction="#handleMenuOption"/>  
 					<MenuItem text="Salvar cinta..." fx:id="tapeSave" onAction="#handleMenuOption"/>  
@@ -47,6 +59,7 @@
 				</Menu>
             </Menu> 
 			<Menu text="Emulacion">
+				<MenuItem text="Salvar Pantalla" fx:id="printScreen" onAction="#handleMenuOption"/>
 				<MenuItem text="Salir" fx:id="exit" onAction="#handleMenuOption"/>
 			</Menu>
         </MenuBar>

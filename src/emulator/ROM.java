@@ -50,7 +50,7 @@ class ROM extends Z80BusComponent implements ZX48ROMCS {
 
     @Override
     public int getROMCSType() {
-        // LA ROM interna no aplica ningún tipo de _ROMCS
+        // La ROM interna no aplica ningún tipo de _ROMCS
         return 0;
     }
 

@@ -25,9 +25,9 @@ Frank Cringle's _Z80 Instruction Set Exerciser_ attempts to execute every Z80 op
 		</tr>
 		<tr>
 			<td align="left" valign="top">
-
-```
-Z80TestZex - Frank Cringle's Z80 Instruction Set Exerciser
+				<div class="snippet-clipboard-content notranslate position-relative overflow-auto" >
+				<pre class="notranslate">
+<code>Z80TestZex - Frank Cringle's Z80 Instruction Set Exerciser
 Z80 processor + 64 KB RAM + CharDevice
 *** Launching tests...
 *** TEST: roms/test/FDC_tests/prelim.com
@@ -35,144 +35,178 @@ Preliminary tests complete
 *** FINISHED TEST: roms/test/FDC_tests/prelim.com
 *** TEST: roms/test/FDC_tests/zexdoc.cim
 Z80doc instruction exerciser
-<adc,sbc> hl,<bc,de,hl,sp>....  OK
-add hl,<bc,de,hl,sp>..........  OK
-add ix,<bc,de,ix,sp>..........  OK
-add iy,<bc,de,iy,sp>..........  OK
+&lt;adc,sbc&gt; hl,&lt;bc,de,hl,sp&gt;....  OK
+add hl,&lt;bc,de,hl,sp&gt;..........  OK
+add ix,&lt;bc,de,ix,sp&gt;..........  OK
+add iy,&lt;bc,de,iy,sp&gt;..........  OK
 aluop a,nn....................  OK
-aluop a,<b,c,d,e,h,l,(hl),a>..  OK
-aluop a,<ixh,ixl,iyh,iyl>.....  OK
-aluop a,(<ix,iy>+1)...........  OK
-bit n,(<ix,iy>+1).............  OK
-bit n,<b,c,d,e,h,l,(hl),a>....  OK
-cpd<r>........................  OK
-cpi<r>........................  OK
-<daa,cpl,scf,ccf>.............  OK
-<inc,dec> a...................  OK
-<inc,dec> b...................  OK
-<inc,dec> bc..................  OK
-<inc,dec> c...................  OK
-<inc,dec> d...................  OK
-<inc,dec> de..................  OK
-<inc,dec> e...................  OK
-<inc,dec> h...................  OK
-<inc,dec> hl..................  OK
-<inc,dec> ix..................  OK
-<inc,dec> iy..................  OK
-<inc,dec> l...................  OK
-<inc,dec> (hl)................  OK
-<inc,dec> sp..................  OK
-<inc,dec> (<ix,iy>+1).........  OK
-<inc,dec> ixh.................  OK
-<inc,dec> ixl.................  OK
-<inc,dec> iyh.................  OK
-<inc,dec> iyl.................  OK
-ld <bc,de>,(nnnn).............  OK
+aluop a,&lt;b,c,d,e,h,l,(hl),a&gt;..  OK
+aluop a,&lt;ixh,ixl,iyh,iyl&gt;.....  OK
+aluop a,(&lt;ix,iy&gt;+1)...........  OK
+bit n,(&lt;ix,iy&gt;+1).............  OK
+bit n,&lt;b,c,d,e,h,l,(hl),a&gt;....  OK
+cpd&lt;r&gt;........................  OK
+cpi&lt;r&gt;........................  OK
+&lt;daa,cpl,scf,ccf&gt;.............  OK
+&lt;inc,dec&gt; a...................  OK
+&lt;inc,dec&gt; b...................  OK
+&lt;inc,dec&gt; bc..................  OK
+&lt;inc,dec&gt; c...................  OK
+&lt;inc,dec&gt; d...................  OK
+&lt;inc,dec&gt; de..................  OK
+&lt;inc,dec&gt; e...................  OK
+&lt;inc,dec&gt; h...................  OK
+&lt;inc,dec&gt; hl..................  OK
+&lt;inc,dec&gt; ix..................  OK
+&lt;inc,dec&gt; iy..................  OK
+&lt;inc,dec&gt; l...................  OK
+&lt;inc,dec&gt; (hl)................  OK
+&lt;inc,dec&gt; sp..................  OK
+&lt;inc,dec&gt; (&lt;ix,iy&gt;+1).........  OK
+&lt;inc,dec&gt; ixh.................  OK
+&lt;inc,dec&gt; ixl.................  OK
+&lt;inc,dec&gt; iyh.................  OK
+&lt;inc,dec&gt; iyl.................  OK
+ld &lt;bc,de&gt;,(nnnn).............  OK
 ld hl,(nnnn)..................  OK
 ld sp,(nnnn)..................  OK
-ld <ix,iy>,(nnnn).............  OK
-ld (nnnn),<bc,de>.............  OK
+ld &lt;ix,iy&gt;,(nnnn).............  OK
+ld (nnnn),&lt;bc,de&gt;.............  OK
 ld (nnnn),hl..................  OK
 ld (nnnn),sp..................  OK
-ld (nnnn),<ix,iy>.............  OK
-ld <bc,de,hl,sp>,nnnn.........  OK
-ld <ix,iy>,nnnn...............  OK
-ld a,<(bc),(de)>..............  OK
-ld <b,c,d,e,h,l,(hl),a>,nn....  OK
-ld (<ix,iy>+1),nn.............  OK
-ld <b,c,d,e>,(<ix,iy>+1)......  OK
-ld <h,l>,(<ix,iy>+1)..........  OK
-ld a,(<ix,iy>+1)..............  OK
-ld <ixh,ixl,iyh,iyl>,nn.......  OK
-ld <bcdehla>,<bcdehla>........  OK
-ld <bcdexya>,<bcdexya>........  OK
+ld (nnnn),&lt;ix,iy&gt;.............  OK
+ld &lt;bc,de,hl,sp&gt;,nnnn.........  OK
+ld &lt;ix,iy&gt;,nnnn...............  OK
+ld a,&lt;(bc),(de)&gt;..............  OK
+ld &lt;b,c,d,e,h,l,(hl),a&gt;,nn....  OK
+ld (&lt;ix,iy&gt;+1),nn.............  OK
+ld &lt;b,c,d,e&gt;,(&lt;ix,iy&gt;+1)......  OK
+ld &lt;h,l&gt;,(&lt;ix,iy&gt;+1)..........  OK
+ld a,(&lt;ix,iy&gt;+1)..............  OK
+ld &lt;ixh,ixl,iyh,iyl&gt;,nn.......  OK
+ld &lt;bcdehla&gt;,&lt;bcdehla&gt;........  OK
+ld &lt;bcdexya&gt;,&lt;bcdexya&gt;........  OK
 ld a,(nnnn) / ld (nnnn),a.....  OK
-ldd<r> (1)....................  OK
-ldd<r> (2)....................  OK
-ldi<r> (1)....................  OK
-ldi<r> (2)....................  OK
+ldd&lt;r&gt; (1)....................  OK
+ldd&lt;r&gt; (2)....................  OK
+ldi&lt;r&gt; (1)....................  OK
+ldi&lt;r&gt; (2)....................  OK
 neg...........................  OK
-<rrd,rld>.....................  OK
-<rlca,rrca,rla,rra>...........  OK
-shf/rot (<ix,iy>+1)...........  OK
-shf/rot <b,c,d,e,h,l,(hl),a>..  OK
-<set,res> n,<bcdehl(hl)a>.....  OK
-<set,res> n,(<ix,iy>+1).......  OK
-ld (<ix,iy>+1),<b,c,d,e>......  OK
-ld (<ix,iy>+1),<h,l>..........  OK
-ld (<ix,iy>+1),a..............  OK
-ld (<bc,de>),a................  OK
+&lt;rrd,rld&gt;.....................  OK
+&lt;rlca,rrca,rla,rra&gt;...........  OK
+shf/rot (&lt;ix,iy&gt;+1)...........  OK
+shf/rot &lt;b,c,d,e,h,l,(hl),a&gt;..  OK
+&lt;set,res&gt; n,&lt;bcdehl(hl)a&gt;.....  OK
+&lt;set,res&gt; n,(&lt;ix,iy&gt;+1).......  OK
+ld (&lt;ix,iy&gt;+1),&lt;b,c,d,e&gt;......  OK
+ld (&lt;ix,iy&gt;+1),&lt;h,l&gt;..........  OK
+ld (&lt;ix,iy&gt;+1),a..............  OK
+ld (&lt;bc,de&gt;),a................  OK
 Tests complete
 *** FINISHED TEST: roms/test/FDC_tests/zexdoc.cim
 *** TEST: roms/test/FDC_tests/zexall.cim
 Z80all instruction exerciser
-<adc,sbc> hl,<bc,de,hl,sp>....  OK
-add hl,<bc,de,hl,sp>..........  OK
-add ix,<bc,de,ix,sp>..........  OK
-add iy,<bc,de,iy,sp>..........  OK
+&lt;adc,sbc&gt; hl,&lt;bc,de,hl,sp&gt;....  OK
+add hl,&lt;bc,de,hl,sp&gt;..........  OK
+add ix,&lt;bc,de,ix,sp&gt;..........  OK
+add iy,&lt;bc,de,iy,sp&gt;..........  OK
 aluop a,nn....................  OK
-aluop a,<b,c,d,e,h,l,(hl),a>..  OK
-aluop a,<ixh,ixl,iyh,iyl>.....  OK
-aluop a,(<ix,iy>+1)...........  OK
-bit n,(<ix,iy>+1).............  OK
-bit n,<b,c,d,e,h,l,(hl),a>....  OK
-cpd<r>........................  OK
-cpi<r>........................  OK
-<daa,cpl,scf,ccf>.............  OK
-<inc,dec> a...................  OK
-<inc,dec> b...................  OK
-<inc,dec> bc..................  OK
-<inc,dec> c...................  OK
-<inc,dec> d...................  OK
-<inc,dec> de..................  OK
-<inc,dec> e...................  OK
-<inc,dec> h...................  OK
-<inc,dec> hl..................  OK
-<inc,dec> ix..................  OK
-<inc,dec> iy..................  OK
-<inc,dec> l...................  OK
-<inc,dec> (hl)................  OK
-<inc,dec> sp..................  OK
-<inc,dec> (<ix,iy>+1).........  OK
-<inc,dec> ixh.................  OK
-<inc,dec> ixl.................  OK
-<inc,dec> iyh.................  OK
-<inc,dec> iyl.................  OK
-ld <bc,de>,(nnnn).............  OK
+aluop a,&lt;b,c,d,e,h,l,(hl),a&gt;..  OK
+aluop a,&lt;ixh,ixl,iyh,iyl&gt;.....  OK
+aluop a,(&lt;ix,iy&gt;+1)...........  OK
+bit n,(&lt;ix,iy&gt;+1).............  OK
+bit n,&lt;b,c,d,e,h,l,(hl),a&gt;....  OK
+cpd&lt;r&gt;........................  OK
+cpi&lt;r&gt;........................  OK
+&lt;daa,cpl,scf,ccf&gt;.............  OK
+&lt;inc,dec&gt; a...................  OK
+&lt;inc,dec&gt; b...................  OK
+&lt;inc,dec&gt; bc..................  OK
+&lt;inc,dec&gt; c...................  OK
+&lt;inc,dec&gt; d...................  OK
+&lt;inc,dec&gt; de..................  OK
+&lt;inc,dec&gt; e...................  OK
+&lt;inc,dec&gt; h...................  OK
+&lt;inc,dec&gt; hl..................  OK
+&lt;inc,dec&gt; ix..................  OK
+&lt;inc,dec&gt; iy..................  OK
+&lt;inc,dec&gt; l...................  OK
+&lt;inc,dec&gt; (hl)................  OK
+&lt;inc,dec&gt; sp..................  OK
+&lt;inc,dec&gt; (&lt;ix,iy&gt;+1).........  OK
+&lt;inc,dec&gt; ixh.................  OK
+&lt;inc,dec&gt; ixl.................  OK
+&lt;inc,dec&gt; iyh.................  OK
+&lt;inc,dec&gt; iyl.................  OK
+ld &lt;bc,de&gt;,(nnnn).............  OK
 ld hl,(nnnn)..................  OK
 ld sp,(nnnn)..................  OK
-ld <ix,iy>,(nnnn).............  OK
-ld (nnnn),<bc,de>.............  OK
+ld &lt;ix,iy&gt;,(nnnn).............  OK
+ld (nnnn),&lt;bc,de&gt;.............  OK
 ld (nnnn),hl..................  OK
 ld (nnnn),sp..................  OK
-ld (nnnn),<ix,iy>.............  OK
-ld <bc,de,hl,sp>,nnnn.........  OK
-ld <ix,iy>,nnnn...............  OK
-ld a,<(bc),(de)>..............  OK
-ld <b,c,d,e,h,l,(hl),a>,nn....  OK
-ld (<ix,iy>+1),nn.............  OK
-ld <b,c,d,e>,(<ix,iy>+1)......  OK
-ld <h,l>,(<ix,iy>+1)..........  OK
-ld a,(<ix,iy>+1)..............  OK
-ld <ixh,ixl,iyh,iyl>,nn.......  OK
-ld <bcdehla>,<bcdehla>........  OK
-ld <bcdexya>,<bcdexya>........  OK
+ld (nnnn),&lt;ix,iy&gt;.............  OK
+ld &lt;bc,de,hl,sp&gt;,nnnn.........  OK
+ld &lt;ix,iy&gt;,nnnn...............  OK
+ld a,&lt;(bc),(de)&gt;..............  OK
+ld &lt;b,c,d,e,h,l,(hl),a&gt;,nn....  OK
+ld (&lt;ix,iy&gt;+1),nn.............  OK
+ld &lt;b,c,d,e&gt;,(&lt;ix,iy&gt;+1)......  OK
+ld &lt;h,l&gt;,(&lt;ix,iy&gt;+1)..........  OK
+ld a,(&lt;ix,iy&gt;+1)..............  OK
+ld &lt;ixh,ixl,iyh,iyl&gt;,nn.......  OK
+ld &lt;bcdehla&gt;,&lt;bcdehla&gt;........  OK
+ld &lt;bcdexya&gt;,&lt;bcdexya&gt;........  OK
 ld a,(nnnn) / ld (nnnn),a.....  OK
-ldd<r> (1)....................  OK
-ldd<r> (2)....................  OK
-ldi<r> (1)....................  OK
-ldi<r> (2)....................  OK
+ldd&lt;r&gt; (1)....................  OK
+ldd&lt;r&gt; (2)....................  OK
+ldi&lt;r&gt; (1)....................  OK
+ldi&lt;r&gt; (2)....................  OK
 neg...........................  OK
-<rrd,rld>.....................  OK
-<rlca,rrca,rla,rra>...........  OK
-shf/rot (<ix,iy>+1)...........  OK
-shf/rot <b,c,d,e,h,l,(hl),a>..  OK
-<set,res> n,<bcdehl(hl)a>.....  OK
-<set,res> n,(<ix,iy>+1).......  OK
-ld (<ix,iy>+1),<b,c,d,e>......  OK
-ld (<ix,iy>+1),<h,l>..........  OK
-ld (<ix,iy>+1),a..............  OK
-ld (<bc,de>),a................  OK
+&lt;rrd,rld&gt;.....................  OK
+&lt;rlca,rrca,rla,rra&gt;...........  OK
+shf/rot (&lt;ix,iy&gt;+1)...........  OK
+shf/rot &lt;b,c,d,e,h,l,(hl),a&gt;..  OK
+&lt;set,res&gt; n,&lt;bcdehl(hl)a&gt;.....  OK
+&lt;set,res&gt; n,(&lt;ix,iy&gt;+1).......  OK
+ld (&lt;ix,iy&gt;+1),&lt;b,c,d,e&gt;......  OK
+ld (&lt;ix,iy&gt;+1),&lt;h,l&gt;..........  OK
+ld (&lt;ix,iy&gt;+1),a..............  OK
+ld (&lt;bc,de&gt;),a................  OK
 Tests complete
 *** FINISHED TEST: roms/test/FDC_tests/zexall.cim
-```
+						</code>
+					</pre>
+				</div>
+			</td>
+		</tr>
+	</table>
+</details>
+
+
+### Z80 Test Suite, by Mark Woodmass
+
+This suite [implemented by Mark Woodmass (Woody)](https://worldofspectrum.org/forums/discussion/20345) performs a series of tests to verify the MEMPTR definition documents <sup>_([English](https://zx-pk.ru/attachment.php?attachmentid=2989), [Russian](https://zx-pk.ru/attachment.php?attachmentid=2984))_</sup>, which are spot on, as well as a brief run through several of the DD/FD/CB opcode ranges. The test results in the program are compared against those from a [NEC D780C-1](https://www.cpu-world.com/CPUs/Z80/NEC-D780C-1.html) CPU, but Simon Conway (BadBeard) kindly tested several other Z80 clones, confirming the same results.
+
+
+<details>
+	<summary>Results</summary>
+	<table>
+		<tr>
+			<td align="center" valign="top" colspan="2">
+				<a href="https://web.archive.org/web/20130511214919id_/http://homepage.ntlworld.com/mark.woodmass/z80tests.tap">
+				<b>z80tests.tap</b>
+				</a><br>
+				<img src="docs/images/Z80_Test_Suite_by_Mark_Woodmass_01_menu.png" width="256">
+			</td>
+		</tr>
+		<tr>
+			<td align="center" valign="top">
+				<img src="docs/images/Z80_Test_Suite_by_Mark_Woodmass_02_test1.png">
+			</td>
+			<td align="center" valign="top">
+				<img src="docs/images/Z80_Test_Suite_by_Mark_Woodmass_03_test2.png">
+			</td>
+		</tr>
+	</table>
+</details>

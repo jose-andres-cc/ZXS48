@@ -36,7 +36,7 @@ public class Register {
 		}
 		else 
 		{
-			System.out.printf( "AVISO getValue 16 bits en 8 bits\n"); 
+			System.err.printf( "AVISO getValue 16 bits en 8 bits\n"); 
 			return value;
 		}
 
@@ -44,7 +44,7 @@ public class Register {
 
     public short getValue16() {
 		if (r8bits) {
-			System.out.printf( "AVISO getValue 8 bits en 16 bits\n"); 
+			System.err.printf( "AVISO getValue 8 bits en 16 bits\n"); 
 			return value;
 		}
 		else if (r16bitsPure) {

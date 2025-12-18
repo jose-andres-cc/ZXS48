@@ -248,7 +248,7 @@ public class Z80Registers {
     }
 
     // Acceso al registro temporal interno de 16 bits
-    // Lo gestionamos como in registro especial. Incluye acceso a parte alta y baja
+    // Lo gestionamos como un registro especial. Incluye acceso a parte alta y baja
     // del registro
     public short getWZ() {
         return WZ;

@@ -1,11 +1,25 @@
 import java.io.*;
 import java.util.*;
 
+// Gestor del fichero de configuración
+//
+/******************************************
+ * # Config file model
+ * [App]
+ * name=Mi Aplicación
+ * version=1
+ * debug=true
+ * 
+ * [User]
+ * language=es
+ * theme=dark
+ ******************************************/
+
 public class ConfigManager {
     private Map<String, Properties> sections; // Mapa de secciones y sus propiedades
     private Map<String, List<String>> comments; // Mapa de secciones y sus comentarios
     private String filePath;
-	private boolean dirtyConfig;
+    private boolean dirtyConfig;
 
     // Constructor
     public ConfigManager(String filePath) {
@@ -13,7 +27,7 @@ public class ConfigManager {
         this.sections = new LinkedHashMap<>(); // Mantener el orden de las secciones
         this.comments = new LinkedHashMap<>(); // Mantener comentarios de cada sección
         loadFromFile(); // Intentar cargar datos existentes
-		dirtyConfig = false;
+        dirtyConfig = false;
     }
 
     // Obtener o crear una sección
@@ -31,19 +45,19 @@ public class ConfigManager {
     public void set(String section, String key, String value) {
         Properties properties = getSection(section);
         properties.setProperty(key, value);
-		dirtyConfig = true;
+        dirtyConfig = true;
     }
 
     // Int
     public void set(String section, String key, int value) {
         set(section, key, String.valueOf(value));
-		dirtyConfig = true;
+        dirtyConfig = true;
     }
 
     // Boolean
     public void set(String section, String key, boolean value) {
         set(section, key, String.valueOf(value));
-		dirtyConfig = true;
+        dirtyConfig = true;
     }
 
     // Recuperar un valor como String
@@ -57,7 +71,8 @@ public class ConfigManager {
         try {
             return Integer.parseInt(get(section, key, String.valueOf(defaultValue)));
         } catch (NumberFormatException e) {
-            System.err.println("Error al convertir '" + key + "' a int en la sección [" + section + "]. Usando valor predeterminado: " + defaultValue);
+            System.err.println("Error al convertir '" + key + "' a int en la sección [" + section
+                    + "]. Usando valor predeterminado: " + defaultValue);
             return defaultValue;
         }
     }
@@ -69,42 +84,42 @@ public class ConfigManager {
 
     // Guardar configuraciones en el fichero, preservando comentarios
     public void saveToFile() {
-		if (dirtyConfig) {
-			try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))) {
-				for (Map.Entry<String, Properties> entry : sections.entrySet()) {
-					String sectionName = entry.getKey();
-					Properties properties = entry.getValue();
-					List<String> sectionComments = getComments(sectionName);
+        if (dirtyConfig) {
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))) {
+                for (Map.Entry<String, Properties> entry : sections.entrySet()) {
+                    String sectionName = entry.getKey();
+                    Properties properties = entry.getValue();
+                    List<String> sectionComments = getComments(sectionName);
 
-					// Escribir comentarios de la sección
-					for (String comment : sectionComments) {
-						writer.write(comment);
-						writer.newLine();
-					}
+                    // Escribir comentarios de la sección
+                    for (String comment : sectionComments) {
+                        writer.write(comment);
+                        writer.newLine();
+                    }
 
-					// Escribir encabezado de sección
-					writer.write("[" + sectionName + "]");
-					writer.newLine();
+                    // Escribir encabezado de sección
+                    writer.write("[" + sectionName + "]");
+                    writer.newLine();
 
-					// Escribir pares clave-valor con sus comentarios asociados
-					for (String key : properties.stringPropertyNames()) {
-						List<String> keyComments = getComments(sectionName + "." + key);
-						for (String comment : keyComments) {
-							writer.write(comment);
-							writer.newLine();
-						}
-						writer.write(key + "=" + properties.getProperty(key));
-						writer.newLine();
-					}
+                    // Escribir pares clave-valor con sus comentarios asociados
+                    for (String key : properties.stringPropertyNames()) {
+                        List<String> keyComments = getComments(sectionName + "." + key);
+                        for (String comment : keyComments) {
+                            writer.write(comment);
+                            writer.newLine();
+                        }
+                        writer.write(key + "=" + properties.getProperty(key));
+                        writer.newLine();
+                    }
 
-					writer.newLine(); // Separar secciones con una línea en blanco
-				}
-				System.out.println("Configuración guardada en " + filePath);
-				dirtyConfig = false;
-			} catch (IOException e) {
-				System.err.println("Error al guardar la configuración: " + e.getMessage());
-			}
-		}
+                    writer.newLine(); // Separar secciones con una línea en blanco
+                }
+                System.out.println("Configuración guardada en " + filePath);
+                dirtyConfig = false;
+            } catch (IOException e) {
+                System.err.println("Error al guardar la configuración: " + e.getMessage());
+            }
+        }
     }
 
     // Cargar configuraciones desde el fichero, preservando comentarios
@@ -177,18 +192,3 @@ public class ConfigManager {
         }
     }
 }
-
-
-/******************************************
-# Config file model
-[App]
-name=Mi Aplicación
-version=1
-debug=true
-
-[User]
-language=es
-theme=dark
-******************************************/
-
-

@@ -1,9 +1,12 @@
 import java.util.HashMap;
 
-// Clase base abstracta para todos los componentes del Bus de Z80 (Bus de Datos/ Bus de IO/Componentes conectados a los buses)
+//////////////////////////////////////////////
+// Z80BusComponentBase
+// Clase base abstracta para todos los componentes del Bus de Z80 (Bus de Datos / Bus de IO / Componentes conectados a los buses)
 // Experimental
+//////////////////////////////////////////////
 abstract class Z80BusComponentBase {
-    // Método abstractos que deben ser implementado por las subclases
+    // Métodos abstractos que deben ser implementado por las subclases
 
     // Gestión del direccionamiento de los componentes del bus
     public abstract int getMemStartAddress();
@@ -17,7 +20,8 @@ abstract class Z80BusComponentBase {
     public abstract HashMap<Integer, Integer> getIORegionMap(); // Dispositivos de IO que tiene que utilizar un mapa de
                                                                 // regiones y no una región contigua
 
-    // Operaciones de memoria sobre el bus (escritura/lectura/lectura opcode M1 activo)
+    // Operaciones de memoria sobre el bus (escritura/lectura/lectura opcode M1
+    // activo)
     public abstract void memWrite(int address, byte value);
 
     public abstract byte memRead(int address);
@@ -31,6 +35,7 @@ abstract class Z80BusComponentBase {
 
 }
 
+// Z80BusComponent
 // Clase genérica con implementación básica de los componentes del Bus de Z80
 class Z80BusComponent extends Z80BusComponentBase {
     // Necestiamos reserva de memoria/IO porque habrá componentes que responderán a
@@ -42,11 +47,13 @@ class Z80BusComponent extends Z80BusComponentBase {
     private final int ioStartAddress;
     private final int ioRegionSize;
     private final HashMap<Integer, Integer> ioRegionMap; // Mapa de regiones direccionables
-    // Reservas de datos para memoria y datos de componentes tontos (sin lógica adicional)
+    // Reservas de datos para memoria y datos de componentes (sin lógica
+    // adicional)
     // Los componentes listos deberían poder indicar que no necesitan esta reserva
-    // Y los de io finalmente no se si la necesitan o no, porque se supone que siempre son 'listos'
+    // Y los de io finalmente no se si la necesitan o no, porque se supone que
+    // siempre son 'listos'
     private final byte[] memData; // Espacio para datos de memoria
-    private final byte[] ioData; // Espacio para datos de entrada/salida
+    private final byte[] ioData; // Espacio para datos de entrada/salida (experimental, ¿tiene sentido?)
 
     // Multiples constructores
 
@@ -67,7 +74,8 @@ class Z80BusComponent extends Z80BusComponentBase {
             ioRegionSize = regionSize;
         }
         if (componentType == Constants.Z80_BUS) {
-            // Bus de datos (memoria/IO)
+            // Bus de datos (memoria/IO) reserva fija y no utilizamos los argumentos de
+            // entrada
             memStartAddress = 0;
             memRegionSize = 0x10000;
             ioStartAddress = 0;
@@ -113,7 +121,7 @@ class Z80BusComponent extends Z80BusComponentBase {
         });
     }
 
-    // Getters publicos (¿protected?)
+    // Getters publicos
     public int getMemStartAddress() {
         return memStartAddress;
     }
@@ -134,7 +142,7 @@ class Z80BusComponent extends Z80BusComponentBase {
         return ioRegionMap;
     }
 
-    // Implementaciones muy básicas de lectura y escritura de memoria para un
+    // Implementaciones básicas de lectura y escritura de memoria para un
     // componente
 
     public void memWrite(int address, byte value) {
@@ -150,7 +158,8 @@ class Z80BusComponent extends Z80BusComponentBase {
     }
 
     ////////
-    // Implementaciones muy básicas de lectura y escritura de entrada/salida para un componente
+    // Implementaciones básicas de lectura y escritura de entrada/salida para un
+    //////// componente
 
     public void ioWrite(int address, byte value) {
         ioData[(address & 0xFFFF) - (getIOStartAddress() & 0xFFFF)] = value;
