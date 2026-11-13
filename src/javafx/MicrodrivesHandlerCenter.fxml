@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns:fx="http://javafx.com/fxml" spacing="20" alignment="TOP_LEFT" fx:controller="SpectrumLauncher">
+
+    <children>
+
+        <!-- Sección 1: Botones en dos filas -->
+        <VBox spacing="8">
+            <children>
+            <HBox spacing="10">
+                <children>
+                    <Button text="Insertar cartucho" fx:id="cartridgeInsert" onAction="#handleMicrodriveOptions"/>
+                    <Button text="Extraer cartucho" fx:id="cartridgeExtract" onAction="#handleMicrodriveOptions"/>
+                </children>
+            </HBox>
+            <!--  
+            <HBox spacing="10">
+                <children>
+                    <Button text="Guardar cartucho" fx:id="cartridgeSave" onAction="#handleMicrodriveOptions"/>
+                    <Button text="Guardar cartucho como" fx:id="cartridgeSaveAs" onAction="#handleMicrodriveOptions"/>
+                </children>
+            </HBox> 
+            -->
+            </children>
+        </VBox>
+
+
+        <!-- Sección 2: RadioButtons en columna -->
+        <VBox spacing="8">
+            <children>
+
+                <RadioButton text="Microdrive 1 vacio" fx:id="microdrive1" onAction="#handleMicrodriveOptions" mnemonicParsing="false">
+                    <toggleGroup>
+                        <ToggleGroup fx:id="grupoMicrodrives"/>
+                    </toggleGroup>
+                </RadioButton>
+
+                <RadioButton text="Microdrive 2 vacio" fx:id="microdrive2" toggleGroup="$grupoMicrodrives" onAction="#handleMicrodriveOptions" mnemonicParsing="false"/>
+                <RadioButton text="Microdrive 3 vacio" fx:id="microdrive3" toggleGroup="$grupoMicrodrives" onAction="#handleMicrodriveOptions" mnemonicParsing="false"/>
+                <RadioButton text="Microdrive 4 vacio" fx:id="microdrive4" toggleGroup="$grupoMicrodrives" onAction="#handleMicrodriveOptions" mnemonicParsing="false"/>
+                <RadioButton text="Microdrive 5 vacio" fx:id="microdrive5" toggleGroup="$grupoMicrodrives" onAction="#handleMicrodriveOptions" mnemonicParsing="false"/>
+                <RadioButton text="Microdrive 6 vacio" fx:id="microdrive6" toggleGroup="$grupoMicrodrives" onAction="#handleMicrodriveOptions" mnemonicParsing="false"/>
+                <RadioButton text="Microdrive 7 vacio" fx:id="microdrive7" toggleGroup="$grupoMicrodrives" onAction="#handleMicrodriveOptions" mnemonicParsing="false"/>
+                <RadioButton text="Microdrive 8 vacio" fx:id="microdrive8" toggleGroup="$grupoMicrodrives" onAction="#handleMicrodriveOptions" mnemonicParsing="false"/>
+
+            </children>
+        </VBox>
+
+    </children>
+
+    <padding>
+        <Insets top="20" left="20" right="20" bottom="20"/>
+    </padding>
+
+</VBox>

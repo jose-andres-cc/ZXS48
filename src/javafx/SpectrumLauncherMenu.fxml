@@ -6,6 +6,7 @@
 	<fx:define>
 		<ToggleGroup fx:id="kempstonToggleGroup"/>
 		<ToggleGroup fx:id="cursoresToggleGroup"/>
+		<ToggleGroup fx:id="interface1ToggleGroup"/>
 		<ToggleGroup fx:id="interface2ToggleGroup"/>
 		<ToggleGroup fx:id="joystickToggleGroup"/>
 		<ToggleGroup fx:id="joystickConnectToggleGroup"/>
@@ -23,6 +24,18 @@
             <Menu text="Perifericos">
 				<Menu text="Interface Kempston">
 					<RadioMenuItem text="Conectar/Desconectar" fx:id="interfaceKempstonOnOff" onAction="#handleMenuOption" toggleGroup="$kempstonToggleGroup" />
+				</Menu>	
+                <Menu text="Interface 1">
+					<RadioMenuItem text="Conectar/Desconectar" fx:id="interface1OnOff" onAction="#handleMenuOption" toggleGroup="$interface1ToggleGroup" />
+					<MenuItem text="Gestión Microdrives y Cartuchos" fx:id="microdriveManagement" onAction="#handleMenuOption"/>
+					<MenuItem text="Microdrive 1 vacio" fx:id="microdrive1" onAction="#handleMenuOption" mnemonicParsing="false"/>
+					<MenuItem text="Microdrive 2 vacio" fx:id="microdrive2" onAction="#handleMenuOption" mnemonicParsing="false"/>
+					<MenuItem text="Microdrive 3 vacio" fx:id="microdrive3" onAction="#handleMenuOption" mnemonicParsing="false"/>
+					<MenuItem text="Microdrive 4 vacio" fx:id="microdrive4" onAction="#handleMenuOption" mnemonicParsing="false"/>
+					<MenuItem text="Microdrive 5 vacio" fx:id="microdrive5" onAction="#handleMenuOption" mnemonicParsing="false"/>
+					<MenuItem text="Microdrive 6 vacio" fx:id="microdrive6" onAction="#handleMenuOption" mnemonicParsing="false"/>
+					<MenuItem text="Microdrive 7 vacio" fx:id="microdrive7" onAction="#handleMenuOption" mnemonicParsing="false"/>
+					<MenuItem text="Microdrive 8 vacio" fx:id="microdrive8" onAction="#handleMenuOption" mnemonicParsing="false"/>
 				</Menu>	
                 <Menu text="Interface 2">
 					<RadioMenuItem text="Conectar/Desconectar" fx:id="interface2OnOff" onAction="#handleMenuOption" toggleGroup="$interface2ToggleGroup" />

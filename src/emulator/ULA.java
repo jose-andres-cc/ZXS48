@@ -17,28 +17,39 @@ import java.util.HashMap;
 public class ULA extends Z80BusComponent {
 
 	// Video
-	private int[] screenBitmapData = null;
-	private int[] screenColorData = new int[32 * 24]; // Tabla de atributos de color para evitar acceso a la memoria
-	private int screenArrayElementsPerRow = 0;
-	private int frameTStates = 0; // TStates into current frame, from 1 to 70.000
-	private int scanLineTStates = 0; // TStates into current scanline
-	private int scanLine = -1; // 0; // Scan line counter, -1 when Power On
-	private boolean screenDataDirty;
-	private boolean blinkState; // Control del estado actual del parpadeo
+	protected int[] screenBitmapData = null;
+	protected int[] screenColorData = new int[32 * 24]; // Tabla de atributos de color para evitar acceso a la memoria
+	protected int screenArrayElementsPerRow = 0;
+	private int frameTStates = 0; 		// Contador de TStates en el frame en curso, entre 1 y 70.000
+	private int scanLineTStates = 0; 	// Contador de TStates en el scanline en curso
+	private int scanLine = -1; // 0; 	// Contador de líneas de scan, -1 en estado Power On
+	protected boolean screenDataDirty;
+	protected boolean blinkState; // Control del estado actual del parpadeo
 	private int blinkingFrameCount = 0; // Contador de frames para el parpadeo
 	private int borderRGBColor = 0x00000000;
 	private int[] scanLineCurrentBorderColor = new int[240]; // detección de líneas de borde que no necesitan redibujado
-	private boolean borderHSyncDraw = true; // Saltar primer HSync
+	/* 
+	private boolean frameBorderStart = false;		// Indicador comienzo del borde
+	private boolean borderHSyncDraw = true; 		// Saltar primer HSync
 	private boolean borderBackSyncDraw = false;
 	private boolean borderStartDraw = false;
-	//private boolean borderLineRedraw = false;
 	private boolean borderRightStartDraw = false;
 	private boolean videoStart = false;
-	private boolean frameBorderStart = false;
 	private boolean frameBorderStartDraw = false;
-	private int newColor = -1;
-	private int newColorStartPos = -1;
+	*/
+	private int newColor = -1;						// Color a utilizar para pintar un trozo de borde, asignado cuando cambia el color o la línea
+	//private int newColorStartPos = -1;				// Primera posición a pintar con el nuevo color
+	private int screenPointerForBorder = -1;		//Puntero de pantalla para ir dibujando el borde
 	private boolean debugBorder = false;
+	// Nuevo video
+	boolean vSyncStart = false;
+	boolean topBorderStart = false;
+	boolean middleBorderStart = false;
+	boolean bottomBorderStart = false;
+	boolean backPorchStart = false;
+	boolean borderColorIsSolid = false;
+	boolean currentBorderColorIsSolid = true;
+
 
 	// IRQ
 	private boolean irqRising = true; // Variable interruptor del IRQ
@@ -51,7 +62,6 @@ public class ULA extends Z80BusComponent {
 	private int previousSample = 0;
 	private int sample = 0;
 	private int lastSample = 0;
-	private boolean resetFrameAudio = false;
 
 	// Teclado
 	private byte ULAIOData;
@@ -60,7 +70,7 @@ public class ULA extends Z80BusComponent {
 
 	// Tabla de colores del Spectrum en codificación ARGB para PixelWriter ->
 	// PixelFormat.getIntArgbInstance()
-	private static int colorTable[] = {
+	protected static int colorTable[] = {
 			0xFF000000,
 			0xFF0000CD,
 			0xFFCD0000,
@@ -85,7 +95,6 @@ public class ULA extends Z80BusComponent {
 	// equals aproximately 3.494400 MHz
 	private static final int TSTATES_PER_SCANLINE = (224);
 	private static final int TVSCANLINES = (312);
-	private static final int TSTATES_PER_FRAME = (TSTATES_PER_SCANLINE * TVSCANLINES);
 
 	// Constantes de audio
 	private static final int AUDIO_SAMPLE_RATE = (48000);
@@ -194,7 +203,7 @@ public class ULA extends Z80BusComponent {
 	// ==============================================================================================
 	// Método para dibujar un carácter completo en la pantalla. Se invoca cuando 
 	// cambia el atributo de un carácter o para hacer parpadear caracteres.
-	private void printChar(int charPos, int charAttr) {
+	protected void printChar(int charPos, int charAttr) {
 		int memOffset = ((charPos & 0x300) << 3) | (charPos & 0xFF); // Posicion de memoria base para obtener los pixels
 		// Centrar el video (256x192) dentro del bitmap (320x240) == offset 32 horz,
 		// 24 vert????
@@ -271,6 +280,7 @@ public class ULA extends Z80BusComponent {
 		return ((byte) 0xFF); // Pull-up
 	}
 
+ 	
 	// ===============================================
 	// Dibujar el borde de pantalla
 	private void processVideoBorder() {
@@ -320,400 +330,312 @@ public class ULA extends Z80BusComponent {
 		// http://www.zxdesign.info/horiztiming.shtml
 
 
+		// La versión actual pinta de forma continua el borde
+
 		// Forzamos revisualizar (experimental)
 		screenDataDirty = true;
 
+		// VSYNC
 		// PAL TV frame lines (312 lines)
 		// scanLine < 8 VSync
 		if (scanLine < 8) {
-			// reseteo del frame, reset de borderBackSyncDraw frameBorderStart
-			if (!frameBorderStart) {
-				frameBorderStart = true;
-				frameBorderStartDraw = false;
-				borderHSyncDraw = true; // Saltar primer HSync
-				borderBackSyncDraw = false;
-				newColor = -1;
-				newColorStartPos = 0;
+			// reseteo del frame
+			if (!vSyncStart) {
+				vSyncStart = true;
+				topBorderStart = false;
+				middleBorderStart = false;
+				bottomBorderStart = false;
+				backPorchStart = false;
+				currentBorderColorIsSolid = true;
+
+				//newColor = -1;
+				//newColorStartPos = 0;
+				screenPointerForBorder = 0;
 			}
 			return;
 		}
 
+		// FRONT PORCH
 		// scanLine >= 8 & < 16 Front porch
 		if ((scanLine >= 8) && (scanLine < 16)) {
 			// nada
 			return;
 		}
 
+		// TOP BORDER CUT OUT
 		// *** (2) screenCutout -> scanLine >= 16 & < 40 Non visible top border
 		if ((scanLine >= 16) && (scanLine < 40)) {
 			// nada
 			return;
 		}
 
+		// TOP BORDER 
 		// *** (2) screenCutout -> scanLine >= 40 & < 64 Visible top border
 		if ((scanLine >= 40) && (scanLine < 64)) {
 
+			// Excluimos del topBorder Hsync+Blanking y los recortes de bordes
+			//
 			// HSync + Blanking -> 48 TStates -> 0 pixeles -> scanLineTStates > <= 48 (no
 			// pixels)
-			// Primer HSync+Blanking, newColor = borderRGBColor;newColorStartPos=0
-			// Resto pintar pendiente borde anterior, newColorStartPos=0
-			// frameBorderStartDraw,borderHSyncDraw
 			if (scanLineTStates <= 48) {
-				// Tenemos que diferenciar entre el primer HSync+Blanking del resto
-				// Primer HSync+Blanking,
-				if (!frameBorderStartDraw) {
-					if (debugBorder)
-						System.out.printf("H1 newColorStartPos:%05d scanLine:%5d \n", newColorStartPos, scanLine);
-					frameBorderStartDraw = true;
-					newColor = borderRGBColor;
-					newColorStartPos = 0;
-					borderStartDraw = false;
-					return;
-				}
-				// Resto pintar pendiente borde anterior, newColorStartPos=0
-				if (!borderHSyncDraw) {
-					borderHSyncDraw = true;
-					int bitmapLine = scanLine - 40 - 1;
-					int screenPointer = bitmapLine * 320 + newColorStartPos;
-					int pixelCounter = 320 - newColorStartPos;
-					if (debugBorder)
-						System.out.printf("H2 newColorStartPos:%05d scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
-								newColorStartPos, scanLine, bitmapLine, pixelCounter);
-					while (pixelCounter > 0) {
-						screenBitmapData[screenPointer] = newColor;
-						screenPointer++;
-						pixelCounter--;
-					}
-					newColorStartPos = 0;
-					borderStartDraw = false;
-					return;
-				}
 				return;
 			}
-
 			// *** (2) BorderCutout -> 8 TStates -> 16 pixeles -> scanLineTStates > 48 & <=
 			// 56 (Non visible)
 			if ((scanLineTStates > 48) && (scanLineTStates <= 56)) {
-				// nada
-				return;
-			}
-
-			// Border
-			// *** (2) BorderCutout -> 16 TStates -> 32 pixeles -> scanLineTStates > 56 & <=
-			// 72 (Visible)
-			// Video -> 128 tStates -> 256 pixeles -> scanLineTStates > 72 & <= 200
-			// *** (2) BorderCutout -> 16 TStates -> 32 pixeles -> scanLineTStates > 200 &
-			// <= 216 (Visible)
-			if ((scanLineTStates > 56) && (scanLineTStates <= 216)) {
-				// Falta la primera vez
-				if (!borderStartDraw) {
-					if (debugBorder)
-						System.out.printf("BS newColorStartPos:%05d scanLine:%5d \n", newColorStartPos, scanLine);
-					borderStartDraw = true;
-					newColor = borderRGBColor;
-					borderHSyncDraw = false;
-					newColorStartPos = 0;
-					return;
-				}
-				// Si cambia borderRGBColor pintar hasta punto actual, asignar newColor,
-				// newColorStartPos
-				if (newColor != borderRGBColor) {
-					// Pintar
-					int bitmapLine = scanLine - 40;
-					int screenPointer = bitmapLine * 320 + newColorStartPos;
-					int pixelCounter = 320 - newColorStartPos;
-					if (debugBorder)
-						System.out.printf("BP newColorStartPos:%05d scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
-								newColorStartPos, scanLine, bitmapLine, pixelCounter);
-					while (pixelCounter > 0) {
-						screenBitmapData[screenPointer] = newColor;
-						screenPointer++;
-						pixelCounter--;
-					}
-					newColor = borderRGBColor;
-					newColorStartPos = (scanLineTStates - 56) * 2;
-					return;
-				}
 				return;
 			}
 			// *** (2) BorderCutout -> 8 TStates -> 16 pixeles -> scanLineTStates > 216 & <=
 			// 224 (Non visible)
-			if ((scanLineTStates > 48) && (scanLineTStates <= 56)) {
-				// nada
+			if ((scanLineTStates > 216) && (scanLineTStates <= 224)) {
 				return;
 			}
 
+
+			// Inicializacion del borde
+			if (!topBorderStart) {
+				if (debugBorder)
+					System.out.printf("tBS scanLine:%5d \n", scanLine);
+				topBorderStart = true;
+				newColor = borderRGBColor;
+				//newColorStartPos = 0;
+				//borderStartDraw = false;
+				return;
+			}
+
+			//Pintar borde si hay cambio de color
+			//Pero solo si estamos dentro del area de pintado
+			if (newColor != borderRGBColor) {
+				//Ale, a pintar
+				currentBorderColorIsSolid = false;
+				// Sitio actual donde estamos
+				// REVISAR ESTE CALCULO
+				// bitmapLine = scanLine - 40;
+				// newColorEndPos = (scanLineTStates - 56) * 2;
+				// screenPointerEndPos = bitmapLine * 320 + newColorEndPos;
+				int pixelCounter = ((scanLine - 40) * 320 + ((scanLineTStates - 56) * 2)) - screenPointerForBorder;
+				if (debugBorder)
+					System.out.printf("tBP scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
+							scanLine, scanLine - 40, pixelCounter);
+				while (pixelCounter > 0) {
+					// Area de video -> scanLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+					// Area de video traspuesta -> bitmapLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+					// Video -> 128 tStates -> 256 pixeles -> colorPos >= 32 & < 288
+					if (screenPointerForBorder/320 >= 24 && screenPointerForBorder/320 <216  && screenPointerForBorder%320 >= 32 && screenPointerForBorder%320 < 288)
+						System.out.printf("ERROR BP scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
+							scanLine, scanLine - 40, pixelCounter);
+					screenBitmapData[screenPointerForBorder] = newColor;
+					screenPointerForBorder++;
+					pixelCounter--;
+				}
+				newColor = borderRGBColor;
+			}
+			return;
 		}
 
+		// MIDDLE BORDER
 		// scanLine >= 64 & < 256 Visible video screen
 		if ((scanLine >= 64) && (scanLine < 256)) {
+
+			// Excluimos del middleBorder Hsync+Blanking y los recortes de bordes
+			//
 			// HSync + Blanking -> 48 TStates -> 0 pixeles -> scanLineTStates > <= 48 (no
 			// pixels)
-			// Primer HSync+Blanking, newColor = borderRGBColor;newColorStartPos=0
-			// Resto pintar pendiente borde anterior, newColorStartPos=0
-			// frameBorderStartDraw,borderHSyncDraw
 			if (scanLineTStates <= 48) {
-				// Tenemos que diferenciar entre el primer HSync+Blanking del resto, aunque en
-				// la parte de video esto creo que no aplica
-				// Primer HSync+Blanking,
-				if (!frameBorderStartDraw) {
-					if (debugBorder)
-						System.out.printf("H1  newColorStartPos:%05d scanLine:%5d \n", newColorStartPos, scanLine);
-					frameBorderStartDraw = true;
-					newColor = borderRGBColor;
-					newColorStartPos = 0;
-					borderStartDraw = false;
-					borderRightStartDraw = false;
-					return;
-				}
-				// Resto pintar pendiente borde anterior, newColorStartPos=0
-				if (!borderHSyncDraw) {
-					borderHSyncDraw = true;
-					int bitmapLine = scanLine - 40 - 1;
-					int screenPointer = bitmapLine * 320 + newColorStartPos;
-					int pixelCounter = 320 - newColorStartPos;
-					if (debugBorder)
-						System.out.printf("H2  newColorStartPos:%05d scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
-								newColorStartPos, scanLine, bitmapLine, pixelCounter);
-					while (pixelCounter > 0) {
-						screenBitmapData[screenPointer] = newColor;
-						screenPointer++;
-						pixelCounter--;
-					}
-					newColorStartPos = 0;
-					borderStartDraw = false;
-					borderRightStartDraw = false;
-					videoStart = false;
-					return;
-				}
 				return;
 			}
-
 			// *** (2) BorderCutout -> 8 TStates -> 16 pixeles -> scanLineTStates > 48 & <=
 			// 56 (Non visible)
 			if ((scanLineTStates > 48) && (scanLineTStates <= 56)) {
-				// nada
 				return;
 			}
-
-			// Border Left
-			// *** (2) BorderCutout -> 16 TStates -> 32 pixeles -> scanLineTStates > 56 & <=
-			// 72 (Visible)
-			if ((scanLineTStates > 56) && (scanLineTStates <= 72)) {
-				// Falta la primera vez
-				if (!borderStartDraw) {
-					if (debugBorder)
-						System.out.printf("BLS newColorStartPos:%05d scanLine:%5d \n", newColorStartPos, scanLine);
-					borderStartDraw = true;
-					newColor = borderRGBColor;
-					borderHSyncDraw = false;
-					newColorStartPos = 0;
-					return;
-				}
-				// Si cambia borderRGBColor pintar hasta punto actual, asignar newColor,
-				// newColorStartPos
-				if (newColor != borderRGBColor) {
-					// Pintar
-					int bitmapLine = scanLine - 40;
-					int screenPointer = bitmapLine * 320 + newColorStartPos;
-					int pixelCounter = 32 - newColorStartPos;
-					if (debugBorder)
-						System.out.printf("BLP newColorStartPos:%05d scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
-								newColorStartPos, scanLine, bitmapLine, pixelCounter);
-					while (pixelCounter > 0) {
-						screenBitmapData[screenPointer] = newColor;
-						screenPointer++;
-						pixelCounter--;
-					}
-					newColor = borderRGBColor;
-					newColorStartPos = (scanLineTStates - 56) * 2;
-					return;
-				}
-				return;
-			}
-			// Video -> 128 tStates -> 256 pixeles -> scanLineTStates > 72 & <= 200
-			if ((scanLineTStates > 72) && (scanLineTStates <= 200)) {
-				if (!videoStart) {
-					videoStart = true;
-					// Pintar pendiente borde en curso newColorStartPos=borde izquierdo
-					int bitmapLine = scanLine - 40;
-					int screenPointer = bitmapLine * 320 + newColorStartPos;
-					int pixelCounter = 32 - newColorStartPos;
-					if (debugBorder)
-						System.out.printf("VS  newColorStartPos:%05d scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
-								newColorStartPos, scanLine, bitmapLine, pixelCounter);
-					while (pixelCounter > 0) {
-						screenBitmapData[screenPointer] = newColor;
-						screenPointer++;
-						pixelCounter--;
-					}
-					newColor = borderRGBColor;
-					newColorStartPos = 32 + 256; // borde visible + video
-					// borderRightStartDraw = false;
-				}
-				return;
-			}
-
-			// Border Right
-			// *** (2) BorderCutout -> 16 TStates -> 32 pixeles -> scanLineTStates > 200 &
-			// <= 216 (Visible)
-			if ((scanLineTStates > 200) && (scanLineTStates <= 216)) {
-				// Falta la primera vez
-				if (!borderRightStartDraw) {
-					if (debugBorder)
-						System.out.printf("BRS newColorStartPos:%05d scanLine:%5d \n", newColorStartPos, scanLine);
-					borderRightStartDraw = true;
-					videoStart = false;
-					newColor = borderRGBColor;
-					borderHSyncDraw = false;
-					newColorStartPos = 32 + 256; // borde visible + video
-					return;
-				}
-				// Si cambia borderRGBColor pintar hasta punto actual, asignar newColor,
-				// newColorStartPos
-				if (newColor != borderRGBColor) {
-					// Pintar
-					int bitmapLine = scanLine - 40;
-					int screenPointer = bitmapLine * 320 + newColorStartPos;
-					int pixelCounter = 320 - newColorStartPos;
-					if (debugBorder)
-						System.out.printf("BRP newColorStartPos:%05d scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
-								newColorStartPos, scanLine, bitmapLine, pixelCounter);
-					while (pixelCounter > 0) {
-						screenBitmapData[screenPointer] = newColor;
-						screenPointer++;
-						pixelCounter--;
-					}
-					newColor = borderRGBColor;
-					newColorStartPos = (scanLineTStates - 56) * 2;
-					return;
-				}
-				return;
-			}
-
 			// *** (2) BorderCutout -> 8 TStates -> 16 pixeles -> scanLineTStates > 216 & <=
 			// 224 (Non visible)
-			if ((scanLineTStates > 216) && (scanLineTStates <= 216)) {
-				// nada
+			if ((scanLineTStates > 216) && (scanLineTStates <= 224)) {
 				return;
 			}
 
+			if(!middleBorderStart){
+				middleBorderStart = true;
+				// Pintar lo que quede de BORDER TOP
+				// scanline = 64
+				// scanLineTStates = 224
+				// equivale a 320 * 24 = 7680
+				int pixelCounter = ((64 - 40) * 320 ) - screenPointerForBorder; // OK
+				if (borderColorIsSolid && currentBorderColorIsSolid) {
+					screenPointerForBorder += pixelCounter;
+				}
+				else {
+					if (debugBorder)
+						System.out.printf("mBS  scanLine:%5d \n", scanLine);
+					while (pixelCounter > 0) {
+						// Area de video -> scanLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+						// Area de video traspuesta -> bitmapLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+						// Video -> 128 tStates -> 256 pixeles -> colorPos >= 32 & < 288
+						if (screenPointerForBorder/320 >= 24 && screenPointerForBorder/320 <216  && screenPointerForBorder%320 >= 32 && screenPointerForBorder%320 < 288)
+							System.out.printf("ERROR BP scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
+								scanLine, 64 - 40, pixelCounter);
+						screenBitmapData[screenPointerForBorder] = newColor;
+						screenPointerForBorder++;
+						pixelCounter--;
+					}
+				}
+			}
+
+
+			//Pintar borde si hay cambio de color
+			//Pero solo si estamos dentro del area de pintado
+			//Y hay que saltarse la parte del video
+			// Video -> 128 tStates -> 256 pixeles -> scanLineTStates > 72 & <= 200
+//			if ((scanLineTStates > 72) && (scanLineTStates <= 200)) {
+
+			//
+			if (newColor != borderRGBColor) {
+				currentBorderColorIsSolid = false;
+				//Ale, a pintar
+				// Sitio actual donde estamos
+				// REVISAR ESTE CALCULO
+				// bitmapLine = scanLine - 40;
+				// newColorEndPos = (scanLineTStates - 56) * 2;
+				// screenPointerEndPos = bitmapLine * 320 + newColorEndPos;
+				int pixelCounter = ((scanLine - 40) * 320 + ((scanLineTStates - 56) * 2)) - screenPointerForBorder;
+				if (debugBorder)
+					System.out.printf("mBP scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
+							scanLine, scanLine - 40, pixelCounter);
+				while (pixelCounter > 0) {
+					// Dibujamos solo si estamos fuera del area de video
+					// Area de video -> scanLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+					// Area de video traspuesta -> bitmapLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+					// Video -> 128 tStates -> 256 pixeles -> colorPos >= 32 & < 288
+					if (!(screenPointerForBorder%320 >= 32 && screenPointerForBorder%320 < 288))
+						screenBitmapData[screenPointerForBorder] = newColor;
+					screenPointerForBorder++;
+					pixelCounter--;
+				}
+				newColor = borderRGBColor;
+			}
+			return;
 		}
 
+		// BOTTOM BORDER
 		// *** (2) screenCutout scanLine >= 256 & < 280 Visible bottom border
 		if ((scanLine >= 256) && (scanLine < 280)) {
 
+			// Excluimos del bottomBorder Hsync+Blanking y los recortes de bordes
+			//
 			// HSync + Blanking -> 48 TStates -> 0 pixeles -> scanLineTStates > <= 48 (no
 			// pixels)
-			// Primer HSync+Blanking, newColor = borderRGBColor;newColorStartPos=0
-			// Resto pintar pendiente borde anterior, newColorStartPos=0
-			// frameBorderStartDraw,borderHSyncDraw
 			if (scanLineTStates <= 48) {
-				// Tenemos que diferenciar entre el primer HSync+Blanking del resto
-				// Primer HSync+Blanking,
-				if (!frameBorderStartDraw) {
-					if (debugBorder)
-						System.out.printf("H1 newColorStartPos:%05d scanLine:%5d \n", newColorStartPos, scanLine);
-					frameBorderStartDraw = true;
-					newColor = borderRGBColor;
-					newColorStartPos = 0;
-					borderStartDraw = false;
-					return;
-				}
-				// Resto pintar pendiente borde anterior, newColorStartPos=0
-				if (!borderHSyncDraw) {
-					borderHSyncDraw = true;
-					int bitmapLine = scanLine - 40 - 1;
-					int screenPointer = bitmapLine * 320 + newColorStartPos;
-					int pixelCounter = 320 - newColorStartPos;
-					if (debugBorder)
-						System.out.printf("H2 newColorStartPos:%05d scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
-								newColorStartPos, scanLine, bitmapLine, pixelCounter);
-					while (pixelCounter > 0) {
-						screenBitmapData[screenPointer] = newColor;
-						screenPointer++;
-						pixelCounter--;
-					}
-					newColorStartPos = 0;
-					borderStartDraw = false;
-					return;
-				}
 				return;
 			}
-
 			// *** (2) BorderCutout -> 8 TStates -> 16 pixeles -> scanLineTStates > 48 & <=
 			// 56 (Non visible)
 			if ((scanLineTStates > 48) && (scanLineTStates <= 56)) {
-				// nada
-				return;
-			}
-
-			// Border
-			// *** (2) BorderCutout -> 16 TStates -> 32 pixeles -> scanLineTStates > 56 & <=
-			// 72 (Visible)
-			// Video -> 128 tStates -> 256 pixeles -> scanLineTStates > 72 & <= 200
-			// *** (2) BorderCutout -> 16 TStates -> 32 pixeles -> scanLineTStates > 200 &
-			// <= 216 (Visible)
-			if ((scanLineTStates > 56) && (scanLineTStates <= 216)) {
-				// Falta la primera vez
-				if (!borderStartDraw) {
-					if (debugBorder)
-						System.out.printf("BS newColorStartPos:%05d scanLine:%5d \n", newColorStartPos, scanLine);
-					borderStartDraw = true;
-					newColor = borderRGBColor;
-					borderHSyncDraw = false;
-					newColorStartPos = 0;
-					return;
-				}
-				// Si cambia borderRGBColor pintar hasta punto actual, asignar newColor,
-				// newColorStartPos
-				if (newColor != borderRGBColor) {
-					// Pintar
-					int bitmapLine = scanLine - 40;
-					int screenPointer = bitmapLine * 320 + newColorStartPos;
-					int pixelCounter = 320 - newColorStartPos;
-					if (debugBorder)
-						System.out.printf("BP newColorStartPos:%05d scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
-								newColorStartPos, scanLine, bitmapLine, pixelCounter);
-					while (pixelCounter > 0) {
-						screenBitmapData[screenPointer] = newColor;
-						screenPointer++;
-						pixelCounter--;
-					}
-					newColor = borderRGBColor;
-					newColorStartPos = (scanLineTStates - 56) * 2;
-					return;
-				}
 				return;
 			}
 			// *** (2) BorderCutout -> 8 TStates -> 16 pixeles -> scanLineTStates > 216 & <=
 			// 224 (Non visible)
+			if ((scanLineTStates > 216) && (scanLineTStates <= 224)) {
+				return;
+			}
 
+			if (!bottomBorderStart) {
+				bottomBorderStart = true;
+				//Ale, a pintar lo que queda de lo anterior 
+				// Pintar lo que quede de BORDER MIDDLE
+				// scanline = 256
+				// scanLineTStates = 224
+				// equivale a 320 * 24 = 7680
+				int pixelCounter = ((256 - 40) * 320 ) - screenPointerForBorder; // OK
+				if (borderColorIsSolid && currentBorderColorIsSolid) {
+					screenPointerForBorder += pixelCounter;
+				}
+				else {
+					if (debugBorder)
+						System.out.printf("bBS scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
+								scanLine, 256 - 40, pixelCounter);
+					while (pixelCounter > 0) {
+						// Dibujamos solo si estamos fuera del area de video
+						// Area de video -> scanLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+						// Area de video traspuesta -> bitmapLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+						// Video -> 128 tStates -> 256 pixeles -> colorPos >= 32 & < 288
+						if (!(screenPointerForBorder%320 >= 32 && screenPointerForBorder%320 < 288))
+							screenBitmapData[screenPointerForBorder] = newColor;
+						screenPointerForBorder++;
+						pixelCounter--;
+					}
+				}
+			}
+
+			//Pintar borde si hay cambio de color
+			//Pero solo si estamos dentro del area de pintado
+			if (newColor != borderRGBColor) {
+				currentBorderColorIsSolid = false;
+				//Ale, a pintar
+				// Sitio actual donde estamos
+				// REVISAR ESTE CALCULO
+				// bitmapLine = scanLine - 40;
+				// newColorEndPos = (scanLineTStates - 56) * 2;
+				// screenPointerEndPos = bitmapLine * 320 + newColorEndPos;
+				int pixelCounter = ((scanLine - 40) * 320 + ((scanLineTStates - 56) * 2)) - screenPointerForBorder;
+				if (debugBorder)
+					System.out.printf("bBP scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
+							scanLine, scanLine - 40, pixelCounter);
+				while (pixelCounter > 0) {
+					// Area de video -> scanLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+					// Area de video traspuesta -> bitmapLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+					// Video -> 128 tStates -> 256 pixeles -> colorPos >= 32 & < 288
+					if (screenPointerForBorder/320 >= 24 && screenPointerForBorder/320 <216  && screenPointerForBorder%320 >= 32 && screenPointerForBorder%320 < 288)
+						System.out.printf("ERROR bBP scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
+							scanLine, scanLine - 40, pixelCounter);
+					screenBitmapData[screenPointerForBorder] = newColor;
+					screenPointerForBorder++;
+					pixelCounter--;
+				}
+				newColor = borderRGBColor;
+			}
+			return;
 		}
 
+		// BOTTOM BORDER CUT OUT
 		// *** (2) screenCutout scanLine >= 280 & < 304 Non Visible bottom border
 		if ((scanLine >= 280) && (scanLine < 304)) {
 			// nada
 			return;
 		}
 
+		// BACK PORCH
 		// scanLine >= 304 & < 312 Back porch
 		if ((scanLine >= 304) && (scanLine < 312)) {
-			if (!borderBackSyncDraw) {
-				borderBackSyncDraw = true;
+			if (!backPorchStart) {
+				backPorchStart = true;
 				// Pintar lo que quede de la última línea de borde
-				int bitmapLine = 279 - 40; // Ultima línea del borde
-				int screenPointer = bitmapLine * 320 + newColorStartPos;
-				int pixelCounter = 320 - newColorStartPos;
-				if (debugBorder)
-					System.out.printf("BkP newColorStartPos:%05d scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
-							newColorStartPos, scanLine, bitmapLine, pixelCounter);
-				while (pixelCounter > 0) {
-					screenBitmapData[screenPointer] = newColor;
-					screenPointer++;
-					pixelCounter--;
+				// Pintar lo que quede de BOTTOM BORDER
+				// scanline = 280
+				// equivale a 320 * 240 = 76800
+				int pixelCounter = ((280 - 40) * 320 ) - screenPointerForBorder; //OK
+				if (borderColorIsSolid && currentBorderColorIsSolid) {
+					screenPointerForBorder += pixelCounter;
 				}
-				frameBorderStart = false;
+				else {
+					if (debugBorder)
+						System.out.printf("bPS  scanLine:%5d \n", scanLine);
+					while (pixelCounter > 0) {
+						// Area de video -> scanLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+						// Area de video traspuesta -> bitmapLine >= 64 y < 256 Y scanLineTStates > 72 & <= 200
+						// Video -> 128 tStates -> 256 pixeles -> colorPos >= 32 & < 288
+						if (screenPointerForBorder/320 >= 24 && screenPointerForBorder/320 <216  && screenPointerForBorder%320 >= 32 && screenPointerForBorder%320 < 288)
+							System.out.printf("ERROR BP scanLine:%5d bitmapLine:%5d pixelCounter:%5d\n",
+								scanLine, 64 - 279, pixelCounter);
+						screenBitmapData[screenPointerForBorder] = newColor;
+						screenPointerForBorder++;
+						pixelCounter--;
+					}
+				}
+				// Activamos el VSync
+				vSyncStart = false;
+				// Indicador de color de border solido
+				borderColorIsSolid = currentBorderColorIsSolid;
 			}
 			return;
 		}
@@ -952,8 +874,8 @@ public class ULA extends Z80BusComponent {
 		// son 64 tstates o 72 tstates dependiendo de donde se mire
 		/// Ver referencias
 		// Pendiente: gestión mejorada del IRQ, lo disparamos cuando nosotros queremos
-		if (scanLine == 0) {
-			if (scanLineTStates > 72 && scanLineTStates <= 100 && !irqRising) {
+		if (scanLine == 16) {
+			if (scanLineTStates > 0 && scanLineTStates <= 100 && !irqRising) {
 				irqRising = true;
 				IRQ[0] = true;
 			}

@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.collections.FXCollections?>
+<?import java.lang.String?>
+
+
+<VBox xmlns:fx="http://javafx.com/fxml" spacing="20" alignment="TOP_LEFT" fx:controller="SpectrumLauncher">
+
+    <padding>
+        <Insets top="20" left="20" right="20" bottom="20"/>
+    </padding>
+
+    <children>
+
+        <!-- Sección 1: Botones en fila -->
+        <HBox spacing="10">
+            <children>
+                <Button text="Crear cartucho ZX Microdrive" fx:id="cartridgeCreate" onAction="#handleMicrodriveUtils"/>
+                <Button text="Proteger cartucho" fx:id="cartridgeReadOnly" onAction="#handleMicrodriveUtils"/>
+                <Button text="Desproteger cartucho" fx:id="cartridgeWriteEnable" onAction="#handleMicrodriveUtils"/>
+            </children>
+        </HBox>
+
+        <!-- Sección 5: Texto libre -->
+
+        <VBox spacing="8">
+            <padding>
+                <Insets top="10" left="20" right="20" bottom="10"/>
+            </padding>
+
+            <children>
+
+                <Label text="Identificador del cartucho (máx. 10 caracteres):"/>
+
+                <TextField fx:id="txtCartridgeName"
+                        text="CARTRIDGE"
+                        prefColumnCount="10"/>
+
+            </children>
+
+        </VBox>
+
+        <VBox spacing="20">
+
+            <children>
+
+                <HBox spacing="20" >
+
+                    <children>
+                        <!-- Sección Formato fichero -->
+                        <VBox spacing="10" alignment="TOP_LEFT" style="-fx-border-color:gray;-fx-border-width:3;" HBox.hgrow="ALWAYS" >
+                            <padding>
+                                <Insets top="10" left="20" right="20" bottom="10"/>
+                            </padding>
+                            <children>
+                                <Label text="Formato fichero:" />
+                                <RadioButton text="MDR" fx:id="MDR" onAction="#handleMicrodriveUtils">
+                                    <toggleGroup>
+                                        <ToggleGroup fx:id="grupoFormato"/>
+                                    </toggleGroup>
+                                </RadioButton>
+
+                                <RadioButton text="RMD" fx:id="RMD" toggleGroup="$grupoFormato" onAction="#handleMicrodriveUtils"/>
+
+
+                            </children>
+                        </VBox>
+
+                        <!-- Sección Pre-formateado -->
+                        <VBox spacing="10" alignment="TOP_LEFT" style="-fx-border-color:gray;-fx-border-width:3;" HBox.hgrow="ALWAYS" >
+                            <padding>
+                                <Insets top="10" left="20" right="20" bottom="10"/>
+                            </padding>
+                            <children>
+                                <Label text="Pre-formateado:" />
+                                <RadioButton text="Sí" fx:id="preformated" onAction="#handleMicrodriveUtils">
+                                    <toggleGroup>
+                                        <ToggleGroup fx:id="grupoFormateado"/>
+                                    </toggleGroup>
+                                </RadioButton>
+
+                                <RadioButton text="No" fx:id="unformated" toggleGroup="$grupoFormateado" onAction="#handleMicrodriveUtils"/>
+                            </children>
+                        </VBox>
+                    </children>
+
+                </HBox>
+
+
+
+                <VBox spacing="10" alignment="TOP_LEFT" style="-fx-border-color:gray;-fx-border-width:3;">
+                    <padding>
+                        <Insets top="10" left="20" right="20" bottom="10"/>
+                    </padding>
+                    <children>
+                        <Label text="Longitud/capacidad cartucho:" />
+                        <RadioButton text="Estandar (5 metros/200 pulgadas/88 KB)" fx:id="standard" onAction="#handleMicrodriveUtils">
+                            <toggleGroup>
+                                <ToggleGroup fx:id="grupoLongitud"/>
+                            </toggleGroup>
+                        </RadioButton>
+                        <RadioButton text="Máxima (127 KB)" fx:id="maximum" toggleGroup="$grupoLongitud" onAction="#handleMicrodriveUtils"/>
+                        <RadioButton text="Longitud personalizada" fx:id="customLength" toggleGroup="$grupoLongitud" onAction="#handleMicrodriveUtils"/>
+                        <RadioButton text="Capacidad personalizada" fx:id="customCapacity" toggleGroup="$grupoLongitud" onAction="#handleMicrodriveUtils"/>
+                    </children>
+               </VBox>
+
+
+            <VBox spacing="10" alignment="TOP_LEFT" style="-fx-border-color:gray;-fx-border-width:3;">
+                <padding>
+                    <Insets top="10" left="20" right="20" bottom="10"/>
+                </padding>
+
+                <children>
+
+                    <Label text="Longitud personalizada:"/>
+
+        <ComboBox fx:id="comboOpciones"
+                  prefWidth="200" onAction="#handleMicrodriveUtils">
+
+            <items>
+                <FXCollections fx:factory="observableArrayList">
+                    <String fx:value="160 pulgadas / 4 metros"/>
+                    <String fx:value="200 pulgadas / 5 metros"/>
+                    <String fx:value="240 pulgadas / 6 metros"/>
+                    <String fx:value="280 pulgadas / 7 metros"/>
+                </FXCollections>
+            </items>
+
+        </ComboBox>
+
+
+
+                </children>
+
+            </VBox>
+
+        <VBox spacing="10" alignment="TOP_LEFT" style="-fx-border-color:gray;-fx-border-width:3;">
+            <padding>
+                <Insets top="10" left="20" right="20" bottom="10"/>
+            </padding>
+
+            <children>
+
+                <Label text="Capacidad personalizada (50 KB - 127 KB):"/>
+
+                <Spinner fx:id="spinnerValor"
+                         editable="true">
+
+                    <valueFactory>
+                        <SpinnerValueFactory.IntegerSpinnerValueFactory
+                                min="50"
+                                max="127"
+                                initialValue="50"/>
+                    </valueFactory>
+
+                </Spinner>
+
+            </children>
+
+        </VBox>
+
+
+            </children>
+        </VBox>
+
+    </children>
+
+
+</VBox>

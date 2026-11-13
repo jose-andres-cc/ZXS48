@@ -2,12 +2,20 @@
 
 public class Constants {
 
-	// Constantes para identificar internamente interfaces (interfaceId)
+	// Constantes para identificar internamente interfaces o dispositivos (deviceId)
 	public static final int ZXINTERFACE1        = 1;
 	public static final int ZXINTERFACE2        = 2;
 	public static final int ZXPRINTER           = 3;
 	public static final int KEMPSTON            = 4;
 	public static final int CURSORESINTERFACE   = 5;
+	public static final int ZXMICRODRIVE1       = 6;
+	public static final int ZXMICRODRIVE2       = 7;
+	public static final int ZXMICRODRIVE3       = 8;
+	public static final int ZXMICRODRIVE4       = 9;
+	public static final int ZXMICRODRIVE5       = 10;
+	public static final int ZXMICRODRIVE6       = 11;
+	public static final int ZXMICRODRIVE7       = 12;
+	public static final int ZXMICRODRIVE8       = 13;
 
 	// Constantes para identificar internamente objetos conectables (objectId)
 	public static final int JOYSTICK_DEVICE	 	= 1;
@@ -33,10 +41,20 @@ public class Constants {
 	public static final int Z80_BUS         = 3;
 	// - Tipos de gestion ROMCS
 	public static final int ROMCS_PERMANENT = 1; //El componente (interface) activa ROMCS de forma permanente
+	public static final int ROMCS_DYNAMIC   = 2; //El componente (interface) activa ROMCS de forma dinámica
 
 	// Constantes para la velocidad del reloj
     public static final int CLOCK_SPEED_NORMAL      =  0;
     public static final int CLOCK_SPEED_UNLIMITED   = 99;
 
-	 
+	// Constantes para las utilidades de los cartuchos de microdrive
+	// - Tipo de formato de fichero que soporte el cartucho
+    public static final int MDV_CART_FMT_TYPE_MDR      =  1;
+    public static final int MDV_CART_FMT_TYPE_RMD      =  2;
+	// - Tipo de cartucho: estandar, longitud a medida, tamaño a medida
+	public static final int MDV_CART_TYPE_STD           =  0;
+	public static final int MDV_CART_TYPE_CUSTOM_SIZE   =  1;
+	public static final int MDV_CART_TYPE_CUSTOM_LENGTH =  2;
+
+	
 }

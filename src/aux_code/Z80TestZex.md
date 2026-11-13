@@ -44,10 +44,15 @@ PRELIM, ZEXALL and ZEXDOC are released under the GNU General Public License.
 **About running the code**  
 Meet the requirements: Java and compatible JavaFX installed.  
 To avoid errors compiling configure the environment variable PATH_TO_FX with the lib path for JavaFX modules. Example:  
->set PATH_TO_FX="C:\path\to\javafx\lib"  
+>**Windows:** set PATH_TO_FX="C:\path\to\javafx\lib"  
+>**Linux:**   export PATH_TO_FX="/path/to/javafx/lib"  
 
 Execute the following:  
-
+- Windows  
 >Compilar.cmd  
 >CompilarAux.cmd  
 >AuxLauncher.cmd Z80TestZex  
+- Linux  
+>bash Compilar.sh  
+>bash CompilarAux.sh  
+>bash AuxLauncher.sh Z80TestZex  

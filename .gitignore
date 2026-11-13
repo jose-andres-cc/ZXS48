@@ -1,6 +1,9 @@
 EntornoJava.cmd
+EntornoJava.sh
 EntornoJava11.cmd
 Notas.txt
 documentacion/
 imagenes/
 *.patch
+*.mdr
+*.rmd

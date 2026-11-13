@@ -1,15 +1,17 @@
 //////////////////////////////////////////////////////////////////
 // ZXClock
-//	addTstates
-//	createTimer
-//	resetTimer -> asigna valor actual de Tstates al timer
-//	getResetTimerDeltaTstates ->obtiene delta en Tstates desde el último resetTimer o getResetTimerDelta y asigna valor actual de Tstates al timer
-//	(no implementado) getResetTimerDeltaMillis ->obtiene delta en milisegundos desde el último resetTimer o getResetTimerDelta y asigna valor actual de Tstates al timer
-//	(no implementado) getResetTimerDeltaNanos ->obtiene delta en nanosegundos desde el último resetTimer o getResetTimerDelta y asigna valor actual de Tstates al timer	
-//	getTimerDeltaTstates ->obtiene delta en Tstates desde el último resetTimer o getResetTimerDelta
-//	(no implementado) getTimerDeltaMillis ->obtiene delta en milisegundos desde el último resetTimer o getResetTimerDelta
-//	(no implementado) getTimerDeltaNanos ->obtiene delta en nanosegundos desde el último resetTimer o getResetTimerDelta
-//	deleteTimer -> no creo que lo use pero por si acaso
+//
+// addTstates
+// createTimer
+// resetTimer -> asigna valor actual de Tstates al timer
+// resetTimerDelta -> asigna valor actual de Tstates al timer añadiendole un delta de tStates
+// getResetTimerDeltaTstates ->obtiene delta en Tstates desde el último resetTimer o getResetTimerDelta y asigna valor actual de Tstates al timer
+// (no implementado) getResetTimerDeltaMillis ->obtiene delta en milisegundos desde el último resetTimer o getResetTimerDelta y asigna valor actual de Tstates al timer
+// (no implementado) getResetTimerDeltaNanos ->obtiene delta en nanosegundos desde el último resetTimer o getResetTimerDelta y asigna valor actual de Tstates al timer	
+// getTimerDeltaTstates ->obtiene delta en Tstates desde el último resetTimer o getResetTimerDelta
+// (no implementado) getTimerDeltaMillis ->obtiene delta en milisegundos desde el último resetTimer o getResetTimerDelta
+// (no implementado) getTimerDeltaNanos ->obtiene delta en nanosegundos desde el último resetTimer o getResetTimerDelta
+// deleteTimer -> no creo que lo use pero por si acaso
 
 import java.util.Map;
 import java.util.HashMap;
@@ -58,6 +60,10 @@ public final class ZXClock {
 		timersMap.replace(timer, tStatesCount);
 	}
 
+	public static void resetTimerDelta(String timer, long deltaTstates) {
+		timersMap.replace(timer, tStatesCount + deltaTstates);
+	}
+
 	public static long getResetTimerDeltaTstates(String timer) {
 		long lastTStatesCount;
 		long result;
@@ -77,7 +83,7 @@ public final class ZXClock {
 		long result;
 
 		lastTStatesCount = timersMap.get(timer);
-		if (tStatesCount > lastTStatesCount) {
+		if (tStatesCount >= lastTStatesCount) {
 			result = tStatesCount - lastTStatesCount;
 		} else {
 			result = tStatesCount - lastTStatesCount + (3500000 * 60 * 5);

@@ -204,13 +204,10 @@ public class ZXPrinter extends Z80BusComponent {
 
 		// lo sacamos a un fichero de nombre "ZXPrinter_<fecha-hora>.png"
 		String outputFileName;
-		if (outputDirectory != "")
-			outputFileName = outputDirectory + "\\" + "ZXPrinter_"
-					+ LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH-mm-ss")) + ".png";
-		else
-			outputFileName = "ZXPrinter_"
-					+ LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH-mm-ss")) + ".png";
-		// Control para nomachacar el último fichero 'imprimido'
+		File outputFile;
+		outputFileName = "ZXPrinter_"
+				+ LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH-mm-ss")) + ".png";
+		// Control para no machacar el último fichero 'imprimido'
 		if (outputFileName.equals(lastOutputFileNameDT)) {
 			lastOutputFileNameIndex++;
 			outputFileName = outputFileName.replace(".png", "_" + String.format("%02d",lastOutputFileNameIndex) + ".png");
@@ -219,9 +216,14 @@ public class ZXPrinter extends Z80BusComponent {
 			lastOutputFileNameDT = outputFileName;
 			lastOutputFileNameIndex = 0;
 		}
-		File file = new File(outputFileName);
+		if (outputDirectory != "") {
+			outputFile = new File(new File(outputDirectory), outputFileName);
+		} else {
+			outputFile = new File(outputFileName);
+		}
+		
 		try {
-			ImageIO.write(image, "png", file);
+			ImageIO.write(image, "png", outputFile);
 		} catch (IOException e) {
 			System.err.println("Error al guardar la impresion: " + e.getMessage());
 		}

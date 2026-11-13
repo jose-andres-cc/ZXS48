@@ -1,5 +1,19 @@
 # Registro de estado del emulador
 
+## 11/11/2026 - Soporte para ZX Interface1 y microdrives
+ - Es la última versión del emulador  
+ - Nuevas funcionalidades del emulador
+   - Se añade soporte para el ZX Interface1 y los microdrives.
+   - Se añade soporte para cartuchos de microdrive en formato MDR y RMD ([ZesarUX](https://github.com/chernandezba/zesarux)).
+   - Soporte para la creación y formateado de cartuchos de microdrives de varias capacidades en formato MDR y RMD (ZesarUX).
+ - Mejoras
+   - Mejoras en la generación del borde de pantalla en la ULA.
+   - Añadidos scripts de bash para entornos Linux.
+   - ZXPrinter: correciones para salvar la impresión en directorio en Linux.
+ - Documentación
+   - La documentación se escribirá en español y se traducirá de forma automática a inglés si procede.
+   - Se documenta la ejecución del emulador en entornos Linux.
+
 ## 22/12/2025 - Salida de impresora y copia de pantalla
  - Cambios en las clases java
    - Se verifica la compatibilidad del código desde Java 8 hasta la última versión en curso Java 25

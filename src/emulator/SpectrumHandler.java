@@ -18,9 +18,11 @@ public class SpectrumHandler {
 
 	private static Kempston kempston; // Interface de joystick Kempston
 	private static Cursor cursorInterface; // Interface de joystick con cursores
+	private static ZXInterface1 zxIf1; // Interface 1
 	private static ZXInterface2 zxIf2; // Interface 2 joystick + cartucho ROM
 	private static Joystick joystickInterface; // Currrent connected Joystick, only one at the moment
 	private static ZXPrinter zxPrinter; //ZXPrinter
+	private static ZXMicrodrive[] microdrivesString = new ZXMicrodrive[8]; // Cadena de microdrives
 
 	public SpectrumHandler(Spectrum spectrumHandled, ConfigManager spectrumConfig) {
 		spectrum = spectrumHandled;
@@ -67,7 +69,7 @@ public class SpectrumHandler {
 		}
 	}
 
-	// Conecta los interfaces que se ayan elegido al bus del ZXSpectrum
+	// Conecta los interfaces que se hayan elegido al bus del ZXSpectrum
 	private void plugInInterfaces() {
 
 		// Interface de joystick Kempston
@@ -88,6 +90,22 @@ public class SpectrumHandler {
 			// Joystick connected to cursores
 			if (config.get("ZXSpectrum", "joystick_connect", "kempston").equals("cursores"))
 				joystickInterface = cursorInterface;
+		}
+
+		// ZX Interface1
+		if (config.getBoolean("ZXSpectrum", "zxinterface1", false)) {
+			// OCHO microdrives
+			microdrivesString[7] = new ZXMicrodrive(null, 7);
+			microdrivesString[6] = new ZXMicrodrive(microdrivesString[7], 6);
+			microdrivesString[5] = new ZXMicrodrive(microdrivesString[6], 5);
+			microdrivesString[4] = new ZXMicrodrive(microdrivesString[5], 4);
+			microdrivesString[3] = new ZXMicrodrive(microdrivesString[4], 3);
+			microdrivesString[2] = new ZXMicrodrive(microdrivesString[3], 2);
+			microdrivesString[1] = new ZXMicrodrive(microdrivesString[2], 1);
+			microdrivesString[0] = new ZXMicrodrive(microdrivesString[1], 0);
+
+			zxIf1 = new ZXInterface1(microdrivesString[0]); // ZX Interface 1
+			spectrumEdgeBus.addBusComponent(zxIf1);
 		}
 
 		// ZX Interface2
@@ -115,14 +133,24 @@ public class SpectrumHandler {
 	}
 
 	// SpectrumHandler
-	// Gestión de la inserción de un objeto en un interface
+	// Gestión de la inserción de un objeto en un dispositivo (interface, unidad de microdrive)
 	// interfaceId => identificador del interface
 	// objectId => identificador del objeto
 	// object => objeto a insertar en el interface
-	public void plugInObject(int interfaceId, ZXPlugInObject object) {
-		switch (interfaceId) {
+	public void plugInObject(int deviceId, ZXPlugInObject object) {
+		switch (deviceId) {
 			case Constants.ZXINTERFACE2:
 				zxIf2.insertCartridge((ZXInterface2Cartridge) object);
+				break;
+			case Constants.ZXMICRODRIVE1:
+			case Constants.ZXMICRODRIVE2:
+			case Constants.ZXMICRODRIVE3:
+			case Constants.ZXMICRODRIVE4:
+			case Constants.ZXMICRODRIVE5:
+			case Constants.ZXMICRODRIVE6:
+			case Constants.ZXMICRODRIVE7:
+			case Constants.ZXMICRODRIVE8:
+				microdrivesString[deviceId - Constants.ZXMICRODRIVE1].insertCartridge((MdvCartridge) object);
 				break;
 		}
 	};

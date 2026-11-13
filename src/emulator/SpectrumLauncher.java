@@ -7,8 +7,10 @@ import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableList;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.control.Label;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
 import javafx.scene.Parent;
 import javafx.scene.Node;
 import javafx.stage.Stage;
@@ -35,6 +37,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.geometry.Insets;
 
 
 
@@ -58,6 +61,18 @@ public class SpectrumLauncher extends Application {
 
 	private static boolean debugKeyboard = false;
 
+	// Gestión de los microdrives
+	private static int microdriveSelected = 0;
+	private boolean microdriveMain = false;
+	private boolean mdvCartridgeManagement = true;
+	private int mdvCartFormatType;
+	private boolean mdvCartFormatted;
+	private int mdvCartType;
+	private int mdvCartLength;
+	private int mdvCartSize;
+	private static Stage mdvStage;
+
+
 	// Método start que lanza la parte gráfica del Spectrum
 	@Override
 	public void start(Stage stage) {
@@ -65,6 +80,7 @@ public class SpectrumLauncher extends Application {
 
 		// Configurar el cierre ordenado de todos los stages y salir de la aplicación
 		stage.setOnCloseRequest(e -> Platform.exit());
+
 
 		// Crear instancia Spectrum como clase BorderPane
 		Spectrum = new Spectrum();
@@ -85,6 +101,9 @@ public class SpectrumLauncher extends Application {
 			FXMLLoader loader = new FXMLLoader(getClass().getResource("SpectrumLauncherMenu.fxml"));
 			launcherRoot = loader.load();
 			launcherStage.setScene(new Scene(launcherRoot, 600, 400));
+			launcherStage.setTitle("ZXS48 - Emulator Menu");
+			// Configurar igualmente el cierre ordenado de todos los stages y salir de la aplicación
+			launcherStage.setOnCloseRequest(e -> Platform.exit());
 			// Mostramos la ventana
 			launcherStage.show();
 
@@ -107,7 +126,7 @@ public class SpectrumLauncher extends Application {
 		scene.setOnKeyReleased(event -> handleKeyRelease(event.getCode().toString()));
 
 		// Título de la ventana
-		stage.setTitle("Spectrum Example");
+		stage.setTitle("ZXS48 - ZX Spectrum 48K/+ emulator");
 
 		stage.setScene(scene);
 
@@ -175,7 +194,13 @@ public class SpectrumLauncher extends Application {
 			case "interface2Cartridge": // Interface 2 "Sacar cartucho..."
 				onSelectZXInterface2Rom(false);
 				break;
-			// Selección de joystick por menu
+			case "interface1OnOff": // Interface 1 "Conectar/Desconectar"
+				onManageZXInterface1((RadioMenuItem) menuElem);
+				break;
+			case "microdriveManagement": // Microdrive gestión (manejador y utilidades)
+				onZXInterface1Main();
+				break;
+				// Selección de joystick por menu
 			case "joystickNone":
 				onSelectJoystick("none");
 				break;
@@ -1071,18 +1096,28 @@ public class SpectrumLauncher extends Application {
 		}
 	}
 
-	private boolean dialogoContinuar() {
-		Alert alert = new Alert(AlertType.WARNING,
-				"La operacion solicitada requiere reiniciar la emulación. ¿Desea continuar? ",
-				ButtonType.YES,
-				ButtonType.NO);
-		alert.setTitle("Aviso de reinicio");
-		Optional<ButtonType> result = alert.showAndWait();
 
-		if (result.get() == ButtonType.YES)
-			return true;
-		return false;
+	// Gestión de Interface1 on/off
+	private void onManageZXInterface1(RadioMenuItem item) {
+		// Indicamos que la operación requiere reinicio, si no se quiere no hacemos nada
+		if (dialogoContinuar()) {
+			// Aplicamos el nuevo estado dependiendo de como esté la configuracion
+			if (config.getBoolean("ZXSpectrum", "zxinterface1", false)) {
+				item.setSelected(false);
+				config.set("ZXSpectrum", "zxinterface1", false);
+			} else {
+				item.setSelected(true);
+				config.set("ZXSpectrum", "zxinterface1", true);
+			}
+			SpectrumHandler.restart();
+		} else {
+			// Dejamos la opcion de acuerdo a la configuración existente y no cambia nada
+			item.setSelected(config.getBoolean("ZXSpectrum", "zxinterface1", false));
+		}
+
 	}
+
+
 
 	// Volcado de la pantalla a un fichero PNG
 	// Imprimimos desde el video descartando el borde, que es más sencillo
@@ -1250,6 +1285,547 @@ public class SpectrumLauncher extends Application {
 		popupStage.show();
 	}
 
+
+
+	////////////////////////////////////////////////////////////////
+	/// Métodos de Gestión de Microdrives y Cartuchos de microdrive
+	/// 
+	/// Listado de métodos:
+	/// - onZXInterface1Main: abrir ventana de gestión
+	/// - showMdvCartridgeHandler(BorderPane borderPane)
+	/// - handleMicrodriveOptions(Event evento) 
+	/// - insertMicrodriveCartridge(int mdvIndex, boolean op) 
+	/// - showMdvCartridgeUtils(BorderPane borderPane)
+	/// - handleMicrodriveUtils(Event evento)
+	/// - mdvCartridgeCreate(String cartridgeName)
+	/// 
+	////////////////////////////////////////////////////////////////
+
+
+	// Método para visualizar la ventana de gestión de Gestión de Microdrives y Cartuchos de microdrive
+	// Mostrará en el top los botones para pasar de gestión a utils y salir
+	// 
+	@FXML
+	private void onZXInterface1Main() {
+
+		// Pendiente: control de si está abierta o no
+		if (microdriveMain)
+			return;
+		microdriveMain = true;
+
+		// Nueva stage (ventana) para visualizar el dialogo
+		mdvStage = new Stage();
+		mdvStage.setOnCloseRequest(e -> {microdriveMain = false;});
+
+		// Utilizamos el BorderPane
+		BorderPane borderPane = new BorderPane();
+
+		// Botones de accion
+		Button buttonMdvManager = new Button("Gestión Microdrives");
+		Button buttonMdvCartridgeUtils = new Button("Gestión Cartuchos");
+		Button buttonContinue = new Button("Salir");
+
+		// Agrupar botones en un TilePane
+		TilePane buttonsPane = new TilePane();
+		buttonsPane.getChildren().add(buttonMdvManager);
+		buttonsPane.getChildren().add(buttonMdvCartridgeUtils);
+		buttonsPane.getChildren().add(buttonContinue);
+		buttonsPane.setStyle("-fx-border-color: black; -fx-border-width: 2px;");
+		buttonsPane.setPadding(new Insets(20));
+
+
+		// El Tilepane al top
+		borderPane.setTop(buttonsPane);
+
+		// Evento de mostrar MdvManager
+		EventHandler<ActionEvent> mdvManagerEvent = new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent e) {
+				System.out.println("onZXInterface1Main " + (mdvCartridgeManagement?"true":"false"));
+				// Abriría las opciones de gestión de microdrives (gestión del cartucho y utilidades)
+				// Al llamarlo abrimos la gestión de cartuchos
+				// Si volvemos a pinchar y está abierto no hacemos nada
+				// Necesitamos un indicador de si ya está abierto o no
+				// Se cerraría al cerrar cualquiera de las dos opciones: gestión del cartucho y utilidades
+				if (!mdvCartridgeManagement) {
+					mdvCartridgeManagement = true;
+					showMdvCartridgeHandler(borderPane);
+				}
+			}
+		};
+
+		// Evento de mostrar mdvCartridgeUtils
+		EventHandler<ActionEvent> mdvCartridgeUtilsEvent = new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent e) {
+				System.out.println("onZXInterface1Main " + (mdvCartridgeManagement?"true":"false"));
+				// Abriría las opciones de gestión de microdrives (gestión del cartucho y utilidades)
+				// Al llamarlo abrimos la gestión de cartuchos
+				// Si volvemos a pinchar y está abierto no hacemos nada
+				// Necesitamos un indicador de si ya está abierto o no
+				// Se cerraría al cerrar cualquiera de las dos opciones: gestión del cartucho y utilidades
+				if (mdvCartridgeManagement) {
+					mdvCartridgeManagement = false;
+					showMdvCartridgeUtils(borderPane);
+				}
+			}
+		};
+
+		// Evento salir
+		EventHandler<ActionEvent> continueEvent = new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent e) {
+				mdvStage.close();
+				microdriveMain = false;
+			}
+		};
+
+		// Asignación de eventos a los botones
+		buttonMdvManager.setOnAction(mdvManagerEvent);
+		buttonMdvCartridgeUtils.setOnAction(mdvCartridgeUtilsEvent);
+		buttonContinue.setOnAction(continueEvent);
+
+		// Creamos escena con el borderPane, la asignamos al stage y visualizamos
+		Scene scene = new Scene(borderPane, 600, 700);
+		mdvStage.setScene(scene);
+		mdvStage.setTitle("ZX Interface 1  - Gestion Microdrives y Cartuchos");
+		mdvStage.show();
+
+		// Mostramos lo último que estuviese activo
+		if (mdvCartridgeManagement) {
+			showMdvCartridgeHandler(borderPane);
+		}
+		else {
+			showMdvCartridgeUtils(borderPane);
+		}
+
+	}
+
+
+	// Método para mostrar la ventana de gestión de cartuchos de midrodrive
+	// - Insertar cartucho
+	// - Extraer cartucho
+	// - Guardar cartucho (forzar el guardado)
+	// - Guardar cartucho como (cambiar el nombre del fichero del cartucho)
+	// - Ir a utilidades de cartuchos (esta opción se eliminará)
+	@FXML
+	private void showMdvCartridgeHandler(BorderPane borderPane) {
+
+		// Por defecto no hay  ningun microdrive seleccionado
+		microdriveSelected = 0;
+
+		// Nueva stage (ventana) para visualizar la impresión
+		//Stage popupStage = new Stage();
+
+		// Vamos a crear la ventana con un FXML
+		try {
+			FXMLLoader loader = new FXMLLoader(getClass().getResource("MicrodrivesHandlerCenter.fxml"));
+			Node centerRoot = loader.load();
+			borderPane.setCenter(centerRoot);
+			// Rellenamos la información de los cartuchos
+			MenuBar mainMenuBar = (MenuBar) launcherStage.getScene().getRoot().lookup("#mainMenuBar");
+			if (mainMenuBar == null)
+				System.out.println("mainMenuBar es nulo");
+			for(int i= 1;i <= 8; i++) {
+				String itemId = "microdrive" + String.valueOf(i);
+				MenuItem menuItem = findMenuItemById(mainMenuBar, itemId);
+				if (menuItem == null)
+					System.out.println("menuItem es nulo");
+				// Si no hay cartucho no hay que hacer nada
+				String texto = (menuItem.getText());
+				RadioButton radioButton = (RadioButton)borderPane.getCenter().lookup("#" + itemId);
+				if (radioButton == null) {
+					System.out.println("No encontrado");
+				} else {
+					radioButton.setText(texto);
+				}
+			}
+
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+
+	}
+
+
+	// Gestión de opciones de menú de MicrodrivesHandlerCenter.fxml
+	// - Insertar cartucho
+	// - Extraer cartucho
+	// - Guardar cartucho (forzar el guardado)
+	// - Guardar cartucho como (cambiar el nombre del fichero del cartucho)
+	// - Ir a utilidades de cartuchos
+	@FXML
+	private void handleMicrodriveOptions(Event evento) {
+		String elemId = "";
+		System.out.println("handleMicrodriveOptions:" + evento.toString() + " - " + evento.getSource().toString() + " - " + evento.getClass().getName());
+		if (evento.toString().contains("source=Button")) {
+			elemId = ((Button) evento.getSource()).getId();
+		} else if (evento.toString().contains("source=RadioButton")) {
+			elemId = ((RadioButton) evento.getSource()).getId();
+		}
+		System.out.println("handleMicrodriveOptions:" + evento.toString() + " - " + elemId);
+
+		// Seleccioón de microdrives
+		if (elemId.startsWith("microdrive")) {
+			microdriveSelected = Integer.parseInt(elemId.substring(10));
+		}
+		if (microdriveSelected == 0) return; //No podemos operar
+		// Realizar operacion
+		String radioButtonId = "microdrive" +String.valueOf(microdriveSelected);
+
+		switch (elemId) {
+			case "cartridgeInsert":
+				String cartridgeFileName = insertMicrodriveCartridge(microdriveSelected, true);
+
+				if (mdvStage.getScene().getRoot() != null && !cartridgeFileName.isEmpty()) {
+    				RadioButton radioButton = (RadioButton)((BorderPane)mdvStage.getScene().getRoot()).getCenter().lookup("#" + radioButtonId);
+					if (radioButton == null) {
+						System.out.println("No encontrado");
+					} else {
+						radioButton.setText(String.valueOf(microdriveSelected) + ": Cartucho " + cartridgeFileName);
+					}
+				}
+				break;
+			case "cartridgeExtract":
+				insertMicrodriveCartridge(microdriveSelected, false);
+				if (mdvStage.getScene().getRoot() != null) {
+					RadioButton radioButton = (RadioButton)((BorderPane)mdvStage.getScene().getRoot()).getCenter().lookup("#" + radioButtonId);
+					if (radioButton == null) {
+					System.out.println("No encontrado");
+					} else {
+						radioButton.setText("Microdrive " + String.valueOf(microdriveSelected) + " vacio");
+					}
+				}
+				break;
+
+		}
+
+	}
+
+
+	// Inserta o extrae un cartucho en un microdrive
+	// Devuelve el nombre del fichero que contiene el cartucho o un string vacio (en caso de expulsion o error)
+	private String insertMicrodriveCartridge(int mdvIndex, boolean op) {
+		String returnValue = "";
+
+		// Primero verificamos que esté conectado el IF1, si no es así no hacemos nada
+		if (!config.getBoolean("ZXSpectrum", "zxinterface1", false))
+			return "";
+
+
+		if (op) {
+			// Insertar cartucho
+			// Seleccion de fichero
+			FileChooser fileChooser = new FileChooser();
+			fileChooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("RMD Files", "*.rmd"), 
+													new FileChooser.ExtensionFilter("MDR Files", "*.mdr"));
+			String directorio = config.get("SpectrumLauncher", "microdrive_cartridges_directory", "none");
+			if (!directorio.equals("none"))
+				fileChooser.setInitialDirectory(new File(directorio));
+			File selectedFile = fileChooser.showOpenDialog(mdvStage);
+			if (selectedFile == null)
+				return "";
+
+			String fileName = selectedFile.getAbsolutePath();
+			System.err.println("filename " + fileName);
+			try {
+				MdvCartridge mdv;
+				if (fileName.endsWith(".rmd") || fileName.endsWith(".mdr")) {
+					if (fileName.endsWith(".rmd") ) {
+						mdv = new MdvCartridgeRMD();
+					} else {
+						mdv = new MdvCartridgeMDR();
+					}
+					System.err.println("cartucho microdrive creado ");
+					mdv.open(fileName); 
+					System.err.println("Antes de SpectrumHandler.plugInObject");
+					SpectrumHandler.plugInObject(Constants.ZXMICRODRIVE1 + mdvIndex - 1, (ZXPlugInObject) mdv);
+					System.err.println("SpectrumHandler.plugInObject");
+					// Ponemos en el menu el nombre del cartucho cargado
+					// interface2Cartridge
+					MenuBar mainMenuBar = (MenuBar) launcherStage.getScene().getRoot().lookup("#mainMenuBar");
+					if (mainMenuBar == null)
+						System.err.println("mainMenuBar es nulo");
+					String menuItemId = "microdrive" + String.valueOf(mdvIndex);
+					MenuItem menuItem = findMenuItemById(mainMenuBar, menuItemId);
+					if (menuItem == null)
+						System.err.println("menuItem es nulo");
+					menuItem.setText(String.valueOf(mdvIndex) + ": Cartucho " + selectedFile.getName());
+					// Si ha cambiado el directorio actualizamos el fichero de configuracion
+					if (!directorio.equals(selectedFile.getParent())) {
+						config.set("SpectrumLauncher", "microdrive_cartridges_directory", selectedFile.getParent());
+					}
+					returnValue = selectedFile.getName();
+				}
+
+			} catch (Exception e) {
+				System.out.println(e.toString());
+				System.out.println("Unable to load mdv file");
+				e.printStackTrace();
+			}
+		}
+		// op false extraer cartucho si está
+		else {
+			MenuBar mainMenuBar = (MenuBar) launcherStage.getScene().getRoot().lookup("#mainMenuBar");
+			if (mainMenuBar == null)
+				System.out.println("mainMenuBar es nulo");
+			String menuItemId = "microdrive" +String.valueOf(mdvIndex);
+			MenuItem menuItem = findMenuItemById(mainMenuBar, menuItemId);
+			if (menuItem == null)
+				System.out.println("menuItem es nulo");
+			// Si no hay cartucho no hay que hacer nada
+			String textoVacio = "Microdrive " + String.valueOf(mdvIndex) + " vacio";
+			if (menuItem.getText().equals(textoVacio))
+				return "";
+			// Hay cartucho: sacarlo y reiniciar opcion de menu
+
+			// Sacamos el cartucho
+			MdvCartridge mdv = null;
+			SpectrumHandler.plugInObject(Constants.ZXMICRODRIVE1 + mdvIndex - 1, (ZXPlugInObject) mdv);
+			// Menu sin cartucho
+			menuItem.setText(textoVacio);
+
+		}
+		return returnValue;
+	}
+
+
+	// Método para gestionar las utilidades de los microdrives
+	// Basicamente crear microdrives en diferentes formatos y longitudes de cinta
+	@FXML
+	private void showMdvCartridgeUtils(BorderPane borderPane) { 
+
+		// Vamos a crear la ventana con un FXML
+		try {
+			FXMLLoader loader = new FXMLLoader(getClass().getResource("MicrodriveUtilsCenter.fxml"));
+			Node centerRoot = loader.load();
+			borderPane.setCenter(centerRoot);
+			// Inicializamos las variables de recogida de configuracion
+			mdvCartFormatType = -1;
+			mdvCartFormatted = false;
+			mdvCartType = -1;
+
+
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+
+	}
+
+
+	// Gestor de opciones de MicrodriveUtilsCenter.fxml
+	// Para cada evento va recogiendo los datos para la creación del cartucho
+	// - cartridgeCreate lanza la creación del cartucho
+	// Opciones de utilidades de microdrive
+	// Crear cartucho de microdrive. Parametros:
+	// - Formato
+	// - Tamaño
+	@FXML
+	private void handleMicrodriveUtils(Event evento) {
+		String elemId = "";
+		System.out.println("handleMicrodriveUtils:" + evento.toString() + " - " + evento.getSource().toString() + " - " + evento.getClass().getName());
+		if (evento.toString().contains("source=Button")) {
+			elemId = ((Button) evento.getSource()).getId();
+		} else if (evento.toString().contains("source=RadioButton")) {
+			elemId = ((RadioButton) evento.getSource()).getId();
+		} else if (evento.toString().contains("source=ComboBox")) {
+			elemId = ((ComboBox) evento.getSource()).getId();
+		}
+		System.out.println("handleMicrodriveUtils:" + evento.toString() + " - " + elemId);
+		
+		// Realizar operacion o recoger configuracion
+		switch (elemId) {
+			// Operacion cartridgeCreate
+			case "cartridgeCreate":
+				// Obtenemos el nombre del cartucho
+				String cartridgeName = ((TextField)((BorderPane)mdvStage.getScene().getRoot()).getCenter().lookup("#txtCartridgeName")).getText();
+				if (mdvCartType == Constants.MDV_CART_TYPE_CUSTOM_SIZE && mdvCartSize != 128) {
+					//@SuppressWarnings("unchecked")
+					mdvCartSize = ((Spinner<Integer>)((BorderPane)mdvStage.getScene().getRoot()).getCenter().lookup("#spinnerValor")).getValue();
+					System.out.printf("handleMicrodriveUtils: mdvCartSize %d \n", mdvCartSize);
+				}
+				mdvCartridgeCreate(cartridgeName);
+				break;
+			case "cartridgeReadOnly":
+				mdvCartridgeWriteProtected(true);
+				break;
+			case "cartridgeWriteEnable":
+				mdvCartridgeWriteProtected(false);
+				break;
+			// Configuración de operaciones para cartridgeCreate
+			case "MDR":
+				mdvCartFormatType = Constants.MDV_CART_FMT_TYPE_MDR;
+				break;
+			case "RMD":
+				mdvCartFormatType = Constants.MDV_CART_FMT_TYPE_RMD;
+				break;
+			case "preformated":
+				mdvCartFormatted = true;
+				break;
+			case "unformated":
+				mdvCartFormatted = false;
+				break;
+			case "standard":
+				mdvCartType = Constants.MDV_CART_TYPE_STD;
+				break;
+			case "maximum":
+				mdvCartType = Constants.MDV_CART_TYPE_CUSTOM_SIZE; // Custom size
+				mdvCartSize = 128;
+				break;
+			case "customLength":
+				mdvCartType = Constants.MDV_CART_TYPE_CUSTOM_LENGTH;
+				System.out.printf("handleMicrodriveUtils: mdvCartLength %d \n", mdvCartLength);
+				break;
+			case "customCapacity":
+				mdvCartType = Constants.MDV_CART_TYPE_CUSTOM_SIZE;
+				mdvCartSize = ((Spinner<Integer>)((BorderPane)mdvStage.getScene().getRoot()).getCenter().lookup("#spinnerValor")).getValue();
+				break;
+			case "comboOpciones":
+				String comboOpcion = ((ComboBox<String>) evento.getSource()).getValue();
+				mdvCartLength = Integer.parseInt(comboOpcion.substring(0,3));
+				System.out.printf("handleMicrodriveUtils: mdvCartLength %d \n", mdvCartLength);
+				break;
+		}
+
+	}
+
+
+	// Creación del cartucho
+	// cartridgeName: nombre interno del cartucho
+	//
+	private void mdvCartridgeCreate(String cartridgeName) {
+		// Gestión de la creación de cartucho lanzada desde Utils
+		System.out.println("mdvCartridgeCreate");
+		// Validación de que hemos seleccionado los elementos adecuados para la creación
+		// JAC de momento no lo hacemos
+		MdvCartridge mdr = null;
+		FileChooser fileChooser = new FileChooser();
+		String directorio = config.get("SpectrumLauncher", "microdrive_cartridges_directory", "none");
+		if (!directorio.equals("none"))
+			fileChooser.setInitialDirectory(new File(directorio));
+		switch (mdvCartFormatType) {
+			case Constants.MDV_CART_FMT_TYPE_MDR:
+				mdr = new MdvCartridgeMDR();
+				fileChooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("MDR Files", "*.mdr"));
+				break;
+			case  Constants.MDV_CART_FMT_TYPE_RMD:
+				mdr = new MdvCartridgeRMD();
+				fileChooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("RMD Files", "*.rmd"));
+				break;
+		}
+
+		File selectedFile = fileChooser.showSaveDialog(mdvStage);
+		if (selectedFile == null)
+			return;
+		String fileName = selectedFile.getAbsolutePath();
+		// Si ha cambiado el directorio actualizamos el fichero de configuracion
+		if (!directorio.equals(selectedFile.getParent())) {
+			config.set("SpectrumLauncher", "microdrive_cartridges_directory", selectedFile.getParent());
+		}
+
+		// Verificamos si tiene extensión y si no la tiene o no es la estandar se la asignamos
+		String nameOfFile = selectedFile.getName();
+		String extensionOfFile = "";
+		int indiceExtension = nameOfFile.lastIndexOf(".");
+		if (indiceExtension >= 0) {
+			extensionOfFile = nameOfFile.substring(indiceExtension + 1);
+		}
+		if (indiceExtension == 0 || (!extensionOfFile.equalsIgnoreCase("mdr") && !extensionOfFile.equalsIgnoreCase("rmd")) ) {
+			// No tiene extension o no es mdr o rmd, le forzamos la extension
+			switch (mdvCartFormatType) {
+				case Constants.MDV_CART_FMT_TYPE_MDR:
+					fileName = fileName  + ".mdr";
+					break;
+				case  Constants.MDV_CART_FMT_TYPE_RMD:
+					fileName = fileName  + ".rmd";
+					break;
+			}
+		}
+
+		// Obtención del dato de longitud o tamaño
+		int cartridgeLengthOrSize = 0;
+		switch (mdvCartType) {
+			case Constants.MDV_CART_TYPE_CUSTOM_SIZE:
+				cartridgeLengthOrSize = (mdvCartSize>127?127:mdvCartSize); // Si es 128 queremos el máximo
+				break;
+			case Constants.MDV_CART_TYPE_CUSTOM_LENGTH:
+				cartridgeLengthOrSize = mdvCartLength;
+				break;
+		}
+
+		System.out.printf("create(filename %s, mdvCartType %d, cartridgeLengthOrSize %d, mdvCartFormatted %b, cartridgeName %s)\n", fileName, mdvCartType, cartridgeLengthOrSize, mdvCartFormatted, cartridgeName );
+		mdr.create(fileName, mdvCartType, cartridgeLengthOrSize, mdvCartFormatted, cartridgeName);
+
+	}
+
+	// Protección/desprotección de cartucho
+	private void mdvCartridgeWriteProtected(boolean writeProtected) {
+		System.out.printf("mdvCartridgeWriteProtected %b\n", writeProtected);
+
+		// Seleccion de fichero
+		FileChooser fileChooser = new FileChooser();
+		fileChooser.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("RMD Files", "*.rmd"), 
+												new FileChooser.ExtensionFilter("MDR Files", "*.mdr"));
+		String directorio = config.get("SpectrumLauncher", "microdrive_cartridges_directory", "none");
+		if (!directorio.equals("none"))
+			fileChooser.setInitialDirectory(new File(directorio));
+		File selectedFile = fileChooser.showOpenDialog(mdvStage);
+		if (selectedFile == null)
+			return;
+
+		String fileName = selectedFile.getAbsolutePath();
+		System.err.println("filename " + fileName);
+
+		try {
+			MdvCartridge mdv;
+			if (fileName.endsWith(".rmd") || fileName.endsWith(".mdr")) {
+				if (fileName.endsWith(".rmd") ) {
+					mdv = new MdvCartridgeRMD();
+				} else {
+					mdv = new MdvCartridgeMDR();
+				}
+				mdv.open(fileName); 
+				System.err.println("cartucho microdrive abierto ");
+				boolean resultado = mdv.setWriteProtection(writeProtected);
+				System.err.printf("cartucho microdrive resultado %b\n", resultado);
+				if (resultado) {
+					mdv.save();
+					System.err.printf("cartucho microdrive salvado\n");
+				}
+				// Si ha cambiado el directorio actualizamos el fichero de configuracion
+				if (!directorio.equals(selectedFile.getParent())) {
+					config.set("SpectrumLauncher", "microdrive_cartridges_directory", selectedFile.getParent());
+				}
+			}
+		} catch (Exception e) {
+			System.out.println(e.toString());
+			System.out.println("Unable to change writeProtected");
+			e.printStackTrace();
+		}
+	}
+
+
+
+	////////////////////////////////////////////////////////////////
+	/// Fin de Métodos de Gestión de Microdrives y Cartuchos de microdrive
+	////////////////////////////////////////////////////////////////
+
+
+
+	private boolean dialogoContinuar() {
+		Alert alert = new Alert(AlertType.WARNING,
+				"La operacion solicitada requiere reiniciar la emulación. ¿Desea continuar? ",
+				ButtonType.YES,
+				ButtonType.NO);
+		alert.setTitle("Aviso de reinicio");
+		alert.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
+		Optional<ButtonType> result = alert.showAndWait();
+
+		if (result.get() == ButtonType.YES)
+			return true;
+		return false;
+	}
+
+
+
+
 	// Método para asignar a variables de la clase los valores obtenidos del fichero
 	// de propiedades
 	// El beneficio de esta operación es la rapidez en el acceso a los datos de
@@ -1281,6 +1857,13 @@ public class SpectrumLauncher extends Application {
 	// configuración
 	private void setConfigOnMenuBar(MenuBar menu) {
 		RadioMenuItem targetItem;
+
+		// ZXInterface1 on/off
+		targetItem = (RadioMenuItem) findMenuItemById(menu, "interface1OnOff");
+		if (config.getBoolean("ZXSpectrum", "zxinterface1", false))
+			targetItem.setSelected(true);
+		else
+			targetItem.setSelected(false);
 
 		// ZXInterface2 on/off
 		targetItem = (RadioMenuItem) findMenuItemById(menu, "interface2OnOff");

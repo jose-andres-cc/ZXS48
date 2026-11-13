@@ -11,6 +11,10 @@ import java.util.List;
 class ZX48Bus extends Z80Bus {
     private Z80BusComponentBase[][] memROMPagedComponents; // Componentes a paginar en el espacio ROM
     private int ROMPagedIndex = 0; // Indice que apunta a la ROM activa, 0 es la ROM del sistema
+    private boolean ROMCSPermanent = false; // Indica si algún componente ha activado ROMCS de forma permanente
+    private boolean ROMCSDynamic = false; // Indica si algún componente ha activado ROMCS dinámico
+    private ZX48ROMCSDynamic ZX48ROMCSDynamicFirstComponent = null;
+    private List<Integer> ZX48ROMCSDynamicAddressesList = new ArrayList<Integer>(); // Lista de direcciones que aplican para ROMCS dinámico
 
     // Constructor para inicializar la lista de componentes
     public ZX48Bus() {
@@ -30,8 +34,12 @@ class ZX48Bus extends Z80Bus {
         Arrays.fill(memPagedComponents, null); // Resetea la tabla de paginación
         Arrays.fill(ioPagedComponents, null); // Resetea la tabla de paginación
 
-        // Indice que cuenta el numero de componentes de tipo ROM inicializados
-        int ROMComponentsIndex = 0;
+        // ROMCS
+        int ROMComponentsIndex = 0; // Indice que cuenta el numero de componentes de tipo ROM inicializados
+        ZX48ROMCSDynamicAddressesList.clear(); // Vaciamos la lista de direcciones que aplican para ROMCS dinámico
+        List<ZX48ROMCSDynamic> ZX48ROMCSDynamicComponentsList = new ArrayList<ZX48ROMCSDynamic>(); // Esta lista no la necesitamos guardar después del update
+        ROMCSPermanent = false;
+        ROMCSDynamic = false;
 
         List<Z80BusComponentBase> components = getComponents();
 
@@ -92,13 +100,15 @@ class ZX48Bus extends Z80Bus {
                             ROMPos = 0; // ROM interna al slot 0
                             if (ROMPagedIndex == 0) {
                                 // La ROM que hay que activar es la interna
-                                int index = 0;
-                                for (Z80BusComponentBase componentsCopy : arrayROMPaged) {
+                                for (int index = 0; index < 16; index++) {
                                     memPagedComponents[index] = arrayROMPaged[index];
-                                    index++;
                                 }
                             }
                         }
+                        // OJO: Si algún dispositivo invoca ROMCS_PERMANENT toda la configuración dinámica debería estar vacía porque no se va a usar
+                        // Opciones: a) vaciar la estructura b) utilizar ROMCSPermanent como flag del mecanismo dinámico (de momento esto)
+                        //
+                        //
                         if (!ROMCSComponent.isInternalROM()) {
                             ROMComponentsIndex++;
                             ROMPos = ROMComponentsIndex;
@@ -106,11 +116,45 @@ class ZX48Bus extends Z80Bus {
                                 // Utilizamos como ROM la que acabamos de cargar
                                 ROMPagedIndex = ROMComponentsIndex;
                                 // Activamos esta ROM de forma permanente
-                                int index = 0;
-                                for (Z80BusComponentBase componentsCopy : arrayROMPaged) {
+                                for (int index = 0; index < 16; index++) {
                                     memPagedComponents[index] = arrayROMPaged[index];
-                                    index++;
                                 }
+                                // Indicamos ROMCS activado de forma permanente y desactivamos si fuese necesario el dinámico
+                                ROMCSPermanent = true;
+                                ROMCSDynamic = false;
+                                //
+                            } else if (ROMCSComponent.getROMCSType() == Constants.ROMCS_DYNAMIC) {
+                                //Gestión dinámica
+                                // Indicamos ROMCS dinámico solo si no está activado el permanente
+                                if (!ROMCSPermanent) ROMCSDynamic = true;
+                                ZX48ROMCSDynamic ROMCSComponentDynamic = (ZX48ROMCSDynamic) component;
+                                // Primero lo básico
+                                // -> Para poder hacer la llamada ROMChipSelect -> (0) => page out (index) => page in
+                                ROMCSComponentDynamic.setZX48BusROMCSAdapter(this);
+                                // -> Asignación de índice para la ROM del dispositivo para que pueda paginar In(myIndex)/Out(void)
+                                ROMCSComponentDynamic.setROMIndex(ROMPos); 
+
+                                // Obtenemos el mapa de direcciones de memoria donde dinámicamente activa el ROMSelect
+                                // La lista de direcciones puede estar vacía si es paginación por IO
+                                int[] addressList = ROMCSComponentDynamic.getROMCSAddressMap();
+                                // Actualizamos la lista de direcciones que activan ROMCS
+                                for (int i = 0; i < addressList.length; i++) {
+                                    if (!ZX48ROMCSDynamicAddressesList.contains(addressList[i]))
+                                        ZX48ROMCSDynamicAddressesList.add(addressList[i]);
+                                }
+                                // -> asignación del siguiente componente en la cadena de componentes 
+                                // Vamos de delante a atrás, hay que asignárselo al anterior
+                                // Podremos hacerlo direccion a direccion con hashmap pero lo simplificamos
+                                // - Lista de direcciones que hacen paginación (para lanzar el listener)
+                                // - Lista de dispositivos que hacen paginación (y que ellos repartan)
+                                // Al acceder si tenemos ROMCS y la dirección está en la lista llamamos al primer dispositivo y listo
+                                if (ZX48ROMCSDynamicComponentsList.size() == 0) {
+                                    ZX48ROMCSDynamicFirstComponent = ROMCSComponentDynamic;
+                                } else {
+                                    ZX48ROMCSDynamicComponentsList.get(ROMPos - 1).setROMCSAddressListener(ROMCSComponentDynamic); 
+                                }
+                                // Asignamos este componente a la lista de componentes
+                                ZX48ROMCSDynamicComponentsList.add(ROMCSComponentDynamic);
                             }
                         }
 
@@ -153,5 +197,39 @@ class ZX48Bus extends Z80Bus {
     public boolean getInternalROM() {
         return (ROMPagedIndex == 0);
     }
+
+    // Cambio de la ROM para el mecanismo _ROMCS
+    public void ROMCS(int romIndex) {
+        // Activamos la ROM que se indique
+        //System.out.printf("ROMCS romIndex:%d\n", romIndex);
+        ROMPagedIndex = romIndex;
+        for (int i = 0; i<16; i++) {
+            memPagedComponents[i] = memROMPagedComponents[romIndex][i];
+        }
+    }
+
+    // Método para leer un valor desde una dirección específica una operación
+    // Modificado para ROMCS dinámica
+    @Override
+    public byte memReadOpCode(int address) {
+        boolean ROMCSResult = true;
+        int memSlot = (address & 0xFFFF) / 1024;
+        if ((memSlot<16) && ROMCSDynamic && ZX48ROMCSDynamicAddressesList.contains(address)){
+            ROMCSResult = ZX48ROMCSDynamicFirstComponent.ROMCSAddressListener(address);
+        }
+        Z80BusComponentBase component = memPagedComponents[memSlot];
+     	// if ( (address & 0xFFFF) == 0x0008 || (address & 0xFFFF) == 0x0700 || (address & 0xFFFF) == 0x1708   ) {
+        //     System.out.printf("memReadOpCode romIndex:%d address:%04x data:%02x \n", ROMPagedIndex, address & 0xFFFF, component.memReadOpCode(address) );
+        //     System.out.printf("memReadOpCodeROM romIndex:%d address:%04x data:%02x \n", 0, address & 0xFFFF, memROMPagedComponents[0][memSlot].memReadOpCode(address) );
+        //     System.out.printf("memReadOpCodeif1ROM romIndex:%d address:%04x data:%02x \n", 0, address & 0xFFFF, memROMPagedComponents[1][memSlot].memReadOpCode(address) );
+        // }
+        byte data = (component != null) ? component.memRead(address) : (byte) 0xFF;
+        if (  (memSlot<16) && ROMCSDynamic && !ROMCSResult && ROMPagedIndex != 0) {
+            // Devolvemos la ROM a su sitio
+            this.ROMCS(0);
+        } 
+        return data;
+    }
+
 
 }
